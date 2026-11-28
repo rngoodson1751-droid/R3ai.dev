@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ghost Tracker">
+<link rel="manifest" href="/games/ghost-tracker/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/games/ghost-tracker/icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="description" content="A ghost tracker for River. Point the phone around the room, find the ghosts and capture them.">
 <title>Ghost Tracker</title>
@@ -126,7 +130,8 @@ body{
 .capture.down{transform:scale(.93);background:radial-gradient(circle at 40% 32%,#7dfcff,#16a6c9 58%,#05445a);
   box-shadow:0 0 0 7px #191c20,0 0 0 9px #60676f,0 0 0 13px #0d0f11,0 0 40px rgba(125,249,255,.8),inset 0 -4px 10px rgba(0,0,0,.35)}
 .capture span{display:block;font-size:10px;letter-spacing:.16em;opacity:.8;margin-top:5px}
-.side{justify-self:end;display:flex;gap:10px}
+.side{justify-self:end;display:flex;flex-direction:column;gap:8px}
+.standalone #full{display:none}
 .knob{width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;color:#cfd6dc;font:800 10px/1 var(--mono);
   background:radial-gradient(circle at 40% 30%,#6a727b,#2b3036 70%);box-shadow:0 0 0 3px #111,0 3px 6px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.3)}
 .knob.off{color:#666}
@@ -145,6 +150,7 @@ body{
 .cell canvas{width:72px;height:72px}
 .cell b{display:block;font:700 12px/1.2 sans-serif;color:#e6edf2}.cell span{font:800 18px/1.3 var(--mono);color:var(--green)}
 .cell.none canvas{filter:brightness(0) opacity(.5)}
+.steps{margin:0 0 6px;padding-left:22px;color:#dfe7ec;font-size:15px;line-height:1.5}.steps li{margin:6px 0}.steps b{color:var(--amber)}
 .close{margin-top:14px;width:100%;padding:12px;border:0;border-radius:12px;background:#2c3238;color:#fff;font:800 14px var(--mono);letter-spacing:.12em}
 
 /* sideways phones */
@@ -210,11 +216,20 @@ body{
     <button class="lcd" id="lcd" aria-label="Open my ghost collection"><small>CAUGHT</small><b id="count">000</b></button>
     <button class="capture" id="capture" aria-label="Hold to capture">CAPTURE<span>HOLD</span></button>
     <div class="side">
+      <button class="knob" id="full" aria-label="Full screen">FULL</button>
       <button class="knob" id="sound" aria-label="Sound on or off">SND</button>
     </div>
     <div class="meter" id="meter"></div>
   </footer>
 
+  <div class="panel" id="fsPanel">
+    <div class="card">
+      <h2>FULL SCREEN</h2>
+      <p id="fsHow"></p>
+      <ol class="steps" id="fsSteps"></ol>
+      <button class="close" id="closeFs">GOT IT</button>
+    </div>
+  </div>
   <div class="panel" id="panel">
     <div class="card">
       <h2>CONTAINMENT</h2>
@@ -238,11 +253,11 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 /* ---------- ghost types (all original) ---------- */
 const TYPES = [
-  { id:'wisp',  name:'Wailing Wisp',   style:'wraith', body:'#dffaff', glow:'#6fe8ff', eye:'#7df9ff', hold:1.4, w:30 },
-  { id:'goo',   name:'Goo Specter',    style:'wraith', body:'#e6d2ff', glow:'#9b5cff', eye:'#c6ff4d', drips:'#a8ff3e', hold:1.6, w:24 },
-  { id:'skull', name:'Flaming Skull',  style:'skull',  body:'#fff1d6', glow:'#ff7a1a', eye:'#ff3b1f', hold:1.7, w:18 },
-  { id:'hood',  name:'Hooded Haunt',   style:'hood',   body:'#bff5e6', glow:'#2fd6a8', eye:'#ffe14d', hold:1.9, w:18 },
-  { id:'king',  name:'Phantom King',   style:'wraith', body:'#fff6cc', glow:'#ffc400', eye:'#ff4dd2', hold:2.6, w:8, crown:true }
+  { id:'banshee', name:'Screaming Banshee', style:'banshee', skin:'#d6e6ff', shade:'#5d7fb8', robe:'#6fa8ff', glow:'#4d9bff', eye:'#ffffff', hold:1.5, w:28 },
+  { id:'ghoul',   name:'Rotting Ghoul',     style:'ghoul',   skin:'#c3c9a4', shade:'#5e6544', robe:'#5d7a3e', glow:'#9bff5a', eye:'#ffe94d', drips:'#9bff3e', hold:1.7, w:24 },
+  { id:'skull',   name:'Hellfire Skull',    style:'skull',   skin:'#f1e7cf', shade:'#8a6f50', robe:'#ff5a1a', glow:'#ff6a00', eye:'#ff2a1a', hold:1.7, w:20 },
+  { id:'wraith',  name:'Shadow Wraith',     style:'wraith',  skin:'#9aa8b6', shade:'#333a44', robe:'#2c3550', glow:'#8fe3ff', eye:'#bff6ff', hold:2.0, w:18 },
+  { id:'lich',    name:'Storm Lich',        style:'lich',    skin:'#dbe7ff', shade:'#4a5d8f', robe:'#3d5bff', glow:'#6f9bff', eye:'#ff3030', hold:2.6, w:8, crown:true }
 ];
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const pickType = () => { let s = TYPES.reduce((a, t) => a + t.w, 0) * Math.random(); for (const t of TYPES) { if ((s -= t.w) < 0) return t; } return TYPES[0]; };
@@ -288,13 +303,14 @@ function tone(f, dur, type = 'square', vol = 0.12, to = null, delay = 0) {
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
 }
-function spooky() { // a friendly "wooo"
+function spooky() { // a low moan that rises into a wail
   if (!ac || !soundOn) return;
-  const t = ac.currentTime, o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(420, t); o.frequency.linearRampToValueAtTime(620, t + 0.5); o.frequency.linearRampToValueAtTime(360, t + 1.2);
-  l.frequency.value = 7; lg.gain.value = 18; l.connect(lg); lg.connect(o.frequency);
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.08, t + 0.2); g.gain.linearRampToValueAtTime(0.0001, t + 1.3);
-  o.connect(g); g.connect(master); o.start(t); l.start(t); o.stop(t + 1.4); l.stop(t + 1.4);
+  const t = ac.currentTime, o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain(), f = ac.createBiquadFilter();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(520, t + 0.9); o.frequency.exponentialRampToValueAtTime(110, t + 1.8);
+  l.frequency.value = 6; lg.gain.value = 14; l.connect(lg); lg.connect(o.frequency);
+  f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 3;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.12, t + 0.3); g.gain.linearRampToValueAtTime(0.0001, t + 1.9);
+  o.connect(f); f.connect(g); g.connect(master); o.start(t); l.start(t); o.stop(t + 2); l.stop(t + 2);
 }
 let beamNodes = null;
 function beamSound(on) {
@@ -398,128 +414,185 @@ function spawn() {
 }
 
 function drawGhost(c, g, t, s, opts = {}) {
-  const T = g.type, ph = g.ph, scared = opts.scared || 0;
-  const fl = 0.8 + 0.2 * Math.sin(t * 13 + ph) * Math.sin(t * 7.3 + ph);
-  const howl = 0.5 + 0.5 * Math.sin(t * 2.4 + ph);
+  const T = g.type, ph = g.ph, st = opts.scared || 0, look = opts.look || [0, 0];
+  const fl = 0.85 + 0.15 * Math.sin(t * 13 + ph) * Math.sin(t * 7.3 + ph);
+  const jaw = 0.18 + 0.4 * Math.max(0, Math.sin(t * 1.7 + ph)) ** 2 + st * 0.45;
+  const hash = i => { const x = Math.sin(i * 127.1 + ph * 31.7) * 43758.5; return x - Math.floor(x); };
   c.save();
   c.scale(s, s);
-  c.rotate(Math.sin(t * 1.4 + ph) * 0.1 + (scared ? Math.sin(t * 45) * 0.1 * scared : 0));
+  c.rotate(Math.sin(t * 1.3 + ph) * 0.07 + (st ? Math.sin(t * 45) * 0.1 * st : 0));
+  c.lineCap = 'round'; c.lineJoin = 'round';
 
-  // aura
+  // cold aura
   c.globalCompositeOperation = 'lighter';
-  const au = c.createRadialGradient(0, -0.3, 0.1, 0, 0, 2.1);
-  au.addColorStop(0, rgba(T.glow, 0.42 * fl)); au.addColorStop(1, rgba(T.glow, 0));
-  c.fillStyle = au; c.beginPath(); c.arc(0, -0.2, 2.1, 0, TAU); c.fill();
+  const au = c.createRadialGradient(0, -0.5, 0.2, 0, -0.2, 2.3);
+  au.addColorStop(0, rgba(T.glow, 0.38 * fl)); au.addColorStop(1, rgba(T.glow, 0));
+  c.fillStyle = au; c.beginPath(); c.arc(0, -0.2, 2.3, 0, TAU); c.fill();
 
-  // wispy tail strands flowing down and back
-  const strands = T.style === 'skull' ? 7 : 5;
-  for (let k = 0; k < strands; k++) {
-    const x0 = (k / (strands - 1) - 0.5) * (T.style === 'hood' ? 1.4 : 1.1);
-    const up = T.style === 'skull'; // the skull's wisps stream up like flames
-    const len = (up ? 1.5 : 2.3) + 0.3 * Math.sin(t * 2 + k);
-    const sx = Math.sin(t * 3.1 + k * 1.3 + ph) * 0.45;
-    const y0 = up ? -0.7 : 0.2;
-    for (let i = 0; i < 12; i++) {
-      const u = i / 11;
-      const x = x0 * (1 - u * 0.6) + sx * u * u + Math.sin(t * 6 + u * 5 + k) * 0.08 * u;
-      const y = y0 + (up ? -1 : 1) * len * u;
-      const r = (up ? 0.26 : 0.32) * (1 - u) + 0.03;
-      c.fillStyle = rgba(up ? (u < 0.4 ? T.body : T.glow) : T.body, (0.22 + 0.1 * fl) * (1 - u));
-      c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  // tattered robe: torn ribbons trailing down
+  for (let k = 0; k < 7; k++) {
+    const x0 = (k / 6 - 0.5) * 1.5, L = [], R = [];
+    for (let i = 0; i <= 10; i++) {
+      const u = i / 10, y = 0.05 + u * (1.9 + 0.4 * hash(k));
+      const x = x0 * (1 + u * 0.5) + Math.sin(t * 2.5 + k * 1.1 + ph + u * 3) * 0.28 * u;
+      const w = 0.3 * (1 - u * 0.85);
+      L.push([x - w, y]); R.unshift([x + w, y]);
     }
+    const gr = c.createLinearGradient(0, 0, 0, 2.3);
+    gr.addColorStop(0, rgba(T.robe, 0.55 * fl)); gr.addColorStop(1, rgba(T.robe, 0));
+    c.fillStyle = gr; c.beginPath();
+    [...L, ...R].forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+    c.closePath(); c.fill();
   }
 
-  // reaching arms
-  if (T.style !== 'skull') {
-    for (const sd of [-1, 1]) {
-      const reach = Math.sin(t * 2.6 + ph + sd) * 0.35 + scared * 0.9;
-      for (let i = 0; i < 9; i++) {
-        const u = i / 8;
-        const x = sd * (0.55 + u * 0.9), y = -0.1 - u * (0.25 + reach) + Math.sin(t * 5 + u * 4) * 0.06;
-        c.fillStyle = rgba(T.body, 0.32 * (1 - u * 0.5));
-        c.beginPath(); c.arc(x, y, 0.2 * (1 - u * 0.6), 0, TAU); c.fill();
-      }
-      // wispy fingers
-      c.strokeStyle = rgba(T.body, 0.5); c.lineWidth = 0.05; c.lineCap = 'round';
-      const hx = sd * 1.45, hy = -0.35 - reach;
-      for (let f = -1; f <= 1; f++) {
-        c.beginPath(); c.moveTo(hx, hy);
-        c.quadraticCurveTo(hx + sd * 0.2, hy - 0.1 + f * 0.1, hx + sd * 0.32, hy - 0.05 + f * 0.18 + Math.sin(t * 8 + f) * 0.04); c.stroke();
-      }
+  // extras behind the head
+  if (T.style === 'banshee') { // long streaming hair
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 15 - 0.5) * 2.6, sx = Math.sin(a) * 0.55, sy = -0.95 - Math.cos(a) * 0.25;
+      c.strokeStyle = rgba('#e6f2ff', 0.35 + 0.2 * hash(k)); c.lineWidth = 0.035 + 0.04 * hash(k + 9);
+      c.beginPath(); c.moveTo(sx, sy);
+      const ex = sx * 2.4 + Math.sin(t * 3 + k) * 0.35, ey = 0.9 + hash(k) * 0.8;
+      c.bezierCurveTo(sx * 2 + Math.sin(t * 2.2 + k) * 0.3, sy - 0.3, ex - Math.sin(t * 2.8 + k) * 0.3, ey - 0.8, ex, ey);
+      c.stroke();
     }
-  }
-
-  // body / head, see-through
-  const body = c.createRadialGradient(-0.15, -0.65, 0.05, 0, -0.35, 1.25);
-  body.addColorStop(0, rgba('#ffffff', 0.85 * fl)); body.addColorStop(0.35, rgba(T.body, 0.7 * fl)); body.addColorStop(1, rgba(T.glow, 0));
-  c.fillStyle = body;
-  c.beginPath();
-  if (T.style === 'hood') { // pointed hood and ragged robe
-    c.moveTo(0, -1.55);
-    c.bezierCurveTo(0.7, -1.2, 0.95, -0.3, 0.9, 0.5);
-    for (let i = 0; i <= 6; i++) { const x = 0.9 - i * 0.3; c.lineTo(x, 0.6 + (i % 2 ? -0.25 : 0.15) + Math.sin(t * 6 + i) * 0.08); }
-    c.bezierCurveTo(-0.95, -0.3, -0.7, -1.2, 0, -1.55);
-  } else if (T.style === 'skull') {
-    c.ellipse(0, -0.45, 0.85, 0.95, 0, 0, TAU);
-  } else {
-    c.ellipse(0, -0.5, 0.82, 0.92, 0, 0, TAU);
-    c.ellipse(0, 0.25, 0.65, 0.6, 0, 0, TAU);
-  }
-  c.fill();
-
-  // crown for the rare one
-  if (T.crown) {
-    c.globalCompositeOperation = 'source-over';
-    c.fillStyle = rgba('#ffd23f', 0.9); c.strokeStyle = 'rgba(160,110,0,.8)'; c.lineWidth = 0.04;
-    c.beginPath(); c.moveTo(-0.45, -1.25); c.lineTo(-0.48, -1.62); c.lineTo(-0.24, -1.4); c.lineTo(0, -1.72); c.lineTo(0.24, -1.4); c.lineTo(0.48, -1.62); c.lineTo(0.45, -1.25); c.closePath(); c.fill(); c.stroke();
-    c.globalCompositeOperation = 'lighter';
-  }
-
-  // ectoplasm drips
-  if (T.drips) {
+  } else if (T.style === 'skull') { // flames
+    for (let k = 0; k < 11; k++) {
+      const x = (k / 10 - 0.5) * 1.15, h = 0.6 + 0.5 * hash(k) + 0.25 * Math.sin(t * 11 + k * 2);
+      const base = -1.0 + Math.abs(x) * 0.7;
+      const gr = c.createLinearGradient(0, base, 0, base - h);
+      gr.addColorStop(0, 'rgba(255,240,170,.85)'); gr.addColorStop(0.4, 'rgba(255,120,20,.7)'); gr.addColorStop(1, 'rgba(255,40,0,0)');
+      c.fillStyle = gr; c.beginPath(); c.moveTo(x - 0.16, base);
+      c.quadraticCurveTo(x - 0.1 + Math.sin(t * 9 + k) * 0.12, base - h * 0.6, x + Math.sin(t * 7 + k) * 0.15, base - h);
+      c.quadraticCurveTo(x + 0.1, base - h * 0.5, x + 0.16, base); c.fill();
+    }
+  } else if (T.style === 'lich') { // crackling lightning
     for (let k = 0; k < 4; k++) {
-      const x = -0.45 + k * 0.3, cyc = ((t * 0.7 + k * 0.37 + ph) % 1);
-      const y = 0.45 + cyc * 1.6;
-      c.fillStyle = rgba(T.drips, 0.7 * (1 - cyc));
-      c.beginPath(); c.ellipse(x, y, 0.07, 0.11 + cyc * 0.05, 0, 0, TAU); c.fill();
-      c.fillRect(x - 0.04, 0.35, 0.08, (y - 0.35) * (1 - cyc));
+      let x = 0, y = -0.7; const a = rnd(0, TAU);
+      c.strokeStyle = rgba(T.glow, 0.8); c.lineWidth = 0.05; c.beginPath(); c.moveTo(x, y);
+      for (let i = 0; i < 7; i++) { x += Math.cos(a) * 0.22 + rnd(-0.15, 0.15); y += Math.sin(a) * 0.22 + rnd(-0.15, 0.15); c.lineTo(x, y); }
+      c.stroke(); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 0.018; c.stroke();
     }
   }
 
-  // face: dark hollow eyes with a glow inside, open moaning mouth
-  c.globalCompositeOperation = 'source-over';
-  const eyeY = T.style === 'hood' ? -0.65 : -0.62, wide = 1 + scared * 0.5;
-  for (const sd of [-1, 1]) {
-    c.save(); c.translate(sd * 0.3, eyeY); c.rotate(sd * (T.style === 'skull' ? 0.2 : -0.25));
-    c.fillStyle = T.style === 'hood' ? 'rgba(0,0,0,.0)' : 'rgba(10,8,20,.78)';
-    c.beginPath(); c.ellipse(0, 0, 0.18 * wide, 0.24 * wide, 0, 0, TAU); c.fill();
-    const look = opts.look || [0, 0];
-    c.globalCompositeOperation = 'lighter';
-    const eg = c.createRadialGradient(look[0] * 0.05, look[1] * 0.05, 0, look[0] * 0.05, look[1] * 0.05, 0.16);
-    eg.addColorStop(0, rgba('#ffffff', 0.95)); eg.addColorStop(0.3, rgba(T.eye, 0.95)); eg.addColorStop(1, rgba(T.eye, 0));
-    c.fillStyle = eg; c.beginPath(); c.arc(look[0] * 0.05, look[1] * 0.05, 0.16, 0, TAU); c.fill();
+  // bony arms with long claws reaching forward
+  if (T.style !== 'skull') {
     c.globalCompositeOperation = 'source-over';
-    c.restore();
-  }
-  if (T.style === 'hood') { // shadow inside the hood
-    c.fillStyle = 'rgba(5,10,15,.55)';
-    c.beginPath(); c.ellipse(0, -0.55, 0.5, 0.42, 0, 0, TAU); c.fill();
-    c.globalCompositeOperation = 'lighter';
     for (const sd of [-1, 1]) {
-      const eg = c.createRadialGradient(sd * 0.2, -0.6, 0, sd * 0.2, -0.6, 0.14);
-      eg.addColorStop(0, '#fff'); eg.addColorStop(0.35, T.eye); eg.addColorStop(1, rgba(T.eye, 0));
-      c.fillStyle = eg; c.beginPath(); c.arc(sd * 0.2, -0.6, 0.14 * wide, 0, TAU); c.fill();
+      const reach = Math.sin(t * 2.4 + ph + sd) * 0.3 + st * 0.8;
+      const hx = sd * 1.4, hy = -0.25 - reach;
+      c.strokeStyle = rgba(T.robe, 0.5); c.lineWidth = 0.32;
+      c.beginPath(); c.moveTo(sd * 0.45, 0.1); c.quadraticCurveTo(sd * 1.0, 0.2 - reach * 0.3, hx, hy + 0.1); c.stroke();
+      c.strokeStyle = rgba(T.skin, 0.85); c.lineWidth = 0.08;
+      c.beginPath(); c.moveTo(sd * 0.9, 0.08 - reach * 0.4); c.lineTo(hx, hy + 0.08); c.stroke();
+      for (let f = 0; f < 4; f++) {
+        const fa = -0.9 + f * 0.45 + Math.sin(t * 6 + f + ph) * 0.12, fx = hx + sd * Math.cos(fa) * 0.28, fy = hy + Math.sin(fa) * 0.28;
+        const nx = fx + sd * Math.cos(fa - 0.3 * sd) * 0.2, ny = fy + Math.sin(fa - 0.3 * sd) * 0.2;
+        c.strokeStyle = rgba(T.skin, 0.9); c.lineWidth = 0.045; c.beginPath(); c.moveTo(hx, hy); c.lineTo(fx, fy); c.stroke();
+        c.strokeStyle = 'rgba(30,25,20,.9)'; c.lineWidth = 0.035; c.beginPath(); c.moveTo(fx, fy); c.lineTo(nx, ny); c.stroke();
+      }
     }
+  }
+
+  c.globalCompositeOperation = 'source-over';
+  // hood
+  if (T.style === 'wraith' || T.style === 'ghoul') {
+    c.fillStyle = rgba(T.style === 'wraith' ? '#05060a' : '#1a1f14', 0.92);
+    c.beginPath(); c.moveTo(0, -1.6);
+    c.bezierCurveTo(0.75, -1.45, 1.0, -0.6, 0.95, 0.25); c.quadraticCurveTo(0, 0.05, -0.95, 0.25);
+    c.bezierCurveTo(-1.0, -0.6, -0.75, -1.45, 0, -1.6); c.fill();
+    c.strokeStyle = rgba(T.glow, 0.35); c.lineWidth = 0.04; c.stroke();
+  }
+
+  // head
+  const skull = T.style === 'skull' || T.style === 'lich';
+  const hy = -0.6, jd = jaw * 0.35;
+  if (T.style !== 'wraith') {
+    const sk = c.createRadialGradient(-0.1, hy - 0.25, 0.05, 0, hy, 0.8);
+    sk.addColorStop(0, rgba('#ffffff', 0.95 * fl)); sk.addColorStop(0.45, rgba(T.skin, 0.92 * fl)); sk.addColorStop(1, rgba(T.shade, 0.9 * fl));
+    c.fillStyle = sk; c.beginPath();
+    if (skull) {
+      c.arc(0, hy - 0.12, 0.6, Math.PI * 0.85, Math.PI * 0.15);
+      c.lineTo(0.4, hy + 0.3); c.lineTo(0.3, hy + 0.42 + jd); c.lineTo(-0.3, hy + 0.42 + jd); c.lineTo(-0.4, hy + 0.3); c.closePath();
+    } else {
+      c.moveTo(0, hy - 0.72);
+      c.bezierCurveTo(0.55, hy - 0.72, 0.6, hy - 0.1, 0.42, hy + 0.2);
+      c.bezierCurveTo(0.3, hy + 0.5 + jd, 0.12, hy + 0.62 + jd, 0, hy + 0.62 + jd);
+      c.bezierCurveTo(-0.12, hy + 0.62 + jd, -0.3, hy + 0.5 + jd, -0.42, hy + 0.2);
+      c.bezierCurveTo(-0.6, hy - 0.1, -0.55, hy - 0.72, 0, hy - 0.72);
+    }
+    c.fill();
+    // hollow cheeks and brow shadow
+    for (const sd of [-1, 1]) {
+      const ch = c.createRadialGradient(sd * 0.3, hy + 0.15, 0, sd * 0.3, hy + 0.15, 0.25);
+      ch.addColorStop(0, 'rgba(20,15,25,.55)'); ch.addColorStop(1, 'rgba(20,15,25,0)');
+      c.fillStyle = ch; c.beginPath(); c.arc(sd * 0.3, hy + 0.15, 0.25, 0, TAU); c.fill();
+    }
+    // cracks and wrinkles
+    c.strokeStyle = 'rgba(30,20,25,.45)'; c.lineWidth = 0.02;
+    for (let k = 0; k < (T.style === 'ghoul' ? 7 : 4); k++) {
+      const x = (hash(k + 3) - 0.5) * 0.7, y = hy - 0.55 + hash(k + 5) * 0.3;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + (hash(k) - 0.5) * 0.2, y + 0.1); c.lineTo(x + (hash(k + 1) - 0.5) * 0.2, y + 0.2); c.stroke();
+    }
+    if (T.style === 'ghoul') { // rotten patches
+      for (let k = 0; k < 5; k++) { c.fillStyle = 'rgba(70,60,30,.35)'; c.beginPath(); c.arc((hash(k + 20) - 0.5) * 0.7, hy + (hash(k + 30) - 0.5) * 0.8, 0.05 + hash(k) * 0.07, 0, TAU); c.fill(); }
+    }
+  }
+
+  // eye sockets with burning pupils
+  for (const sd of [-1, 1]) {
+    const ex = sd * 0.22, ey = hy - 0.12, big = T.style === 'ghoul' && sd > 0 ? 1.3 : 1;
+    c.save(); c.translate(ex, ey); c.rotate(sd * 0.32);
+    const so = c.createRadialGradient(0, 0, 0, 0, 0, 0.2 * big);
+    so.addColorStop(0, 'rgba(0,0,0,.98)'); so.addColorStop(0.7, 'rgba(0,0,0,.9)'); so.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = so; c.beginPath(); c.ellipse(0, 0, 0.19 * big, 0.14 * big, 0, 0, TAU); c.fill();
+    c.restore();
+    c.globalCompositeOperation = 'lighter';
+    const px = ex + look[0] * 0.04, py = ey + look[1] * 0.03, pr = (0.07 + st * 0.05) * big * (0.85 + 0.15 * fl);
+    const eg = c.createRadialGradient(px, py, 0, px, py, pr * 3.5);
+    eg.addColorStop(0, '#ffffff'); eg.addColorStop(0.18, rgba(T.eye, 1)); eg.addColorStop(0.45, rgba(T.eye, 0.35)); eg.addColorStop(1, rgba(T.eye, 0));
+    c.fillStyle = eg; c.beginPath(); c.arc(px, py, pr * 3.5, 0, TAU); c.fill();
     c.globalCompositeOperation = 'source-over';
-  } else {
-    const mh = (0.12 + howl * 0.22) * (1 + scared * 0.7);
-    c.fillStyle = 'rgba(10,8,20,.75)';
-    c.beginPath(); c.ellipse(0, -0.12 + mh * 0.4, 0.15 + scared * 0.06, mh, 0, 0, TAU); c.fill();
-    if (T.style === 'skull') { // a row of teeth
-      c.fillStyle = rgba('#fff7e0', 0.85);
-      for (let i = -2; i <= 2; i++) c.fillRect(i * 0.07 - 0.03, -0.14, 0.05, 0.07);
-      c.fillStyle = 'rgba(10,8,20,.7)';
-      c.beginPath(); c.moveTo(0, -0.42); c.lineTo(0.07, -0.28); c.lineTo(-0.07, -0.28); c.closePath(); c.fill();
+  }
+
+  // nose
+  c.fillStyle = 'rgba(10,5,10,.85)';
+  if (skull) { c.beginPath(); c.moveTo(0, hy + 0.0); c.lineTo(0.07, hy + 0.13); c.lineTo(0, hy + 0.11); c.lineTo(-0.07, hy + 0.13); c.closePath(); c.fill(); }
+  else if (T.style !== 'wraith') { for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(sd * 0.04, hy + 0.1, 0.018, 0.04, sd * 0.4, 0, TAU); c.fill(); } }
+
+  // gaping mouth full of jagged teeth
+  const my = hy + 0.27, mw = 0.17 + st * 0.06 + (T.style === 'wraith' ? 0.08 : 0), mh = 0.06 + jaw * 0.3;
+  const th = c.createLinearGradient(0, my, 0, my + mh);
+  th.addColorStop(0, '#120306'); th.addColorStop(1, '#3a0a10');
+  c.fillStyle = th; c.beginPath();
+  c.moveTo(-mw, my); c.quadraticCurveTo(0, my - 0.05, mw, my);
+  c.quadraticCurveTo(mw * 0.9, my + mh, 0, my + mh * 1.05); c.quadraticCurveTo(-mw * 0.9, my + mh, -mw, my);
+  c.fill();
+  c.fillStyle = T.style === 'wraith' ? '#d9e6ea' : '#e9dfbf'; c.strokeStyle = 'rgba(40,25,10,.6)'; c.lineWidth = 0.01;
+  const nT = 7;
+  for (let i = 0; i < nT; i++) {
+    const x0 = -mw * 0.95 + i * (mw * 1.9 / nT), x1 = x0 + mw * 1.9 / nT, xm = (x0 + x1) / 2;
+    const up = 0.05 + hash(i) * 0.06 + (i === 1 || i === nT - 2 ? 0.05 : 0); // fangs
+    c.beginPath(); c.moveTo(x0, my - 0.01); c.lineTo(xm, my + up); c.lineTo(x1, my - 0.01); c.closePath(); c.fill(); c.stroke();
+    const dn = 0.04 + hash(i + 11) * 0.05, yb = my + mh * (1 - Math.abs(xm) / mw * 0.4);
+    c.beginPath(); c.moveTo(x0, yb + 0.01); c.lineTo(xm, yb - dn); c.lineTo(x1, yb + 0.01); c.closePath(); c.fill(); c.stroke();
+  }
+
+  // crown of iron spikes for the rare one
+  if (T.crown) {
+    c.fillStyle = '#2a2f3a'; c.strokeStyle = rgba(T.glow, 0.9); c.lineWidth = 0.03;
+    c.beginPath(); c.moveTo(-0.5, hy - 0.5);
+    for (let i = 0; i <= 6; i++) { const x = -0.5 + i * (1 / 6); c.lineTo(x, hy - 0.5 - (i % 2 ? 0.4 : 0.12)); }
+    c.lineTo(0.5, hy - 0.42); c.lineTo(-0.5, hy - 0.42); c.closePath(); c.fill(); c.stroke();
+  }
+
+  // dripping ectoplasm
+  if (T.drips) {
+    c.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 5; k++) {
+      const x = -0.35 + k * 0.17, cyc = (t * 0.6 + k * 0.29 + ph) % 1, y = hy + 0.55 + cyc * 1.5;
+      c.fillStyle = rgba(T.drips, 0.65 * (1 - cyc));
+      c.beginPath(); c.ellipse(x, y, 0.05, 0.09, 0, 0, TAU); c.fill();
+      c.fillRect(x - 0.025, hy + 0.5, 0.05, (y - hy - 0.5) * (1 - cyc));
     }
   }
   c.restore();
@@ -564,6 +637,32 @@ addEventListener('keyup', e => { if (e.code === 'Space') up(); });
 
 $('sound').addEventListener('click', () => { soundOn = !soundOn; $('sound').classList.toggle('off', !soundOn); if (!soundOn) beamSound(false); });
 
+
+/* ---------- full screen ---------- */
+const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+if (standalone) document.documentElement.classList.add('standalone');
+const root = document.documentElement;
+const canFs = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+$('full').addEventListener('click', async () => {
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  if (canFs) {
+    try {
+      if (fsEl) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else { await (root.requestFullscreen || root.webkitRequestFullscreen).call(root, { navigationUI:'hide' }); try { await screen.orientation.lock('portrait'); } catch (e) {} }
+      return;
+    } catch (e) {}
+  }
+  // iPhone: no full screen for web pages, so install it as a home screen app instead
+  const ua = navigator.userAgent, edge = /EdgiOS/.test(ua), chrome = /CriOS/.test(ua);
+  $('fsHow').textContent = 'iPhones do not let a web page go full screen. Put the tracker on the home screen and it opens full screen like an app.';
+  const share = edge ? 'Tap the <b>•••</b> menu at the bottom, then <b>Share</b>.'
+    : chrome ? 'Tap the <b>Share</b> button (square with an arrow) at the top right, next to the address.'
+    : 'Tap the <b>Share</b> button (square with an arrow).';
+  $('fsSteps').innerHTML = `<li>${share}</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Ghost Tracker</b> from the new icon on the home screen and allow the camera.</li>`;
+  $('fsPanel').classList.add('open');
+});
+$('closeFs').addEventListener('click', () => $('fsPanel').classList.remove('open'));
+
 /* ---------- collection panel ---------- */
 $('lcd').addEventListener('click', () => {
   const grid = $('grid'); grid.innerHTML = '';
@@ -571,8 +670,8 @@ $('lcd').addEventListener('click', () => {
     const n = save.by[T.id] || 0, cell = document.createElement('div');
     cell.className = 'cell' + (n ? '' : ' none');
     const c = document.createElement('canvas'); c.width = 144; c.height = 144;
-    const x = c.getContext('2d'); x.translate(72, 80);
-    drawGhost(x, { type:T, ph:1, blink:1 }, 0.4, 44);
+    const x = c.getContext('2d'); x.translate(72, 58);
+    drawGhost(x, { type:T, ph:1, blink:1 }, 0.4, 36);
     cell.append(c);
     cell.insertAdjacentHTML('beforeend', `<b>${n ? T.name : '???'}</b><span>${n}</span>`);
     grid.append(cell);
@@ -857,7 +956,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) up(); });
-window.__ghost = { ghosts: () => ghosts, spawn, setYaw: v => dragYaw = v };
+window.__ghost = { ghosts: () => ghosts, spawn, setYaw: v => dragYaw = v, draw: drawGhost, TYPES };
 })();
 </script>
 </body>
