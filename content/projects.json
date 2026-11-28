@@ -192,6 +192,19 @@
   {
     "section": "home",
     "kind": "Game",
+    "title": "Ghost Tracker",
+    "summary": "Open it on a phone and the camera turns into a ghost tracker. Friendly cartoon ghosts float around the room, the radar and beeps lead you to them, and a held button sucks them into the tracker. Made for River.",
+    "links": [
+      {
+        "label": "Play",
+        "href": "/games/ghost-tracker/"
+      }
+    ],
+    "image": "/shots/ghost-tracker.jpg"
+  },
+  {
+    "section": "home",
+    "kind": "Game",
     "title": "River's Rocket Works",
     "summary": "Design a rocket and fly twelve missions, from a first launch to a wormhole. It reads the missions out loud, so a kid can play it.",
     "links": [
