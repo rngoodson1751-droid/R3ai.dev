@@ -147,7 +147,7 @@ body{
 .card p{margin:0 0 12px;font-size:13px;color:#8fa0ab}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
 .cell{padding:8px;border-radius:14px;background:#0b0e10;text-align:center;box-shadow:inset 0 1px 3px #000}
-.cell canvas{width:72px;height:72px}
+.cell canvas,.cell img{width:72px;height:72px;border-radius:10px}
 .cell b{display:block;font:700 12px/1.2 sans-serif;color:#e6edf2}.cell span{font:800 18px/1.3 var(--mono);color:var(--green)}
 .cell.none canvas{filter:brightness(0) opacity(.5)}
 .steps{margin:0 0 6px;padding-left:22px;color:#dfe7ec;font-size:15px;line-height:1.5}.steps li{margin:6px 0}.steps b{color:var(--amber)}
@@ -190,6 +190,7 @@ body{
     <div class="bezel">
       <div class="view" id="view">
         <video id="video" playsinline muted autoplay></video>
+        <canvas id="gl"></canvas>
         <canvas id="cv"></canvas>
         <div class="fx"></div>
         <div class="hud">
@@ -253,11 +254,12 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 /* ---------- ghost types (all original) ---------- */
 const TYPES = [
-  { id:'banshee', name:'Screaming Banshee', style:'banshee', skin:'#d6e6ff', shade:'#5d7fb8', robe:'#6fa8ff', glow:'#4d9bff', eye:'#ffffff', hold:1.5, w:28 },
-  { id:'ghoul',   name:'Rotting Ghoul',     style:'ghoul',   skin:'#c3c9a4', shade:'#5e6544', robe:'#5d7a3e', glow:'#9bff5a', eye:'#ffe94d', drips:'#9bff3e', hold:1.7, w:24 },
-  { id:'skull',   name:'Hellfire Skull',    style:'skull',   skin:'#f1e7cf', shade:'#8a6f50', robe:'#ff5a1a', glow:'#ff6a00', eye:'#ff2a1a', hold:1.7, w:20 },
-  { id:'wraith',  name:'Shadow Wraith',     style:'wraith',  skin:'#9aa8b6', shade:'#333a44', robe:'#2c3550', glow:'#8fe3ff', eye:'#bff6ff', hold:2.0, w:18 },
-  { id:'lich',    name:'Storm Lich',        style:'lich',    skin:'#dbe7ff', shade:'#4a5d8f', robe:'#3d5bff', glow:'#6f9bff', eye:'#ff3030', hold:2.6, w:8, crown:true }
+  { id:'banshee', name:'Screaming Banshee', style:'banshee', skin:'#d6e6ff', shade:'#5d7fb8', robe:'#6fa8ff', glow:'#4d9bff', eye:'#ffffff', hold:1.5, w:24 },
+  { id:'ghoul',   name:'Rotting Ghoul',     style:'ghoul',   skin:'#c3c9a4', shade:'#5e6544', robe:'#5d7a3e', glow:'#9bff5a', eye:'#ffe94d', drips:'#9bff3e', hold:1.7, w:20 },
+  { id:'warden',  name:'Grave Warden',      style:'ghoul',   skin:'#eadcc0', shade:'#6b5a40', robe:'#c98a2a', glow:'#ffad42', eye:'#fff0a0', hold:1.8, w:18 },
+  { id:'gloop',   name:'Bloop',             style:'gloop',   skin:'#7fd3ff', shade:'#0c3f7a', robe:'#3db8ff', glow:'#3db8ff', eye:'#ffffff', hold:1.4, w:16, silly:true },
+  { id:'wraith',  name:'Shadow Wraith',     style:'wraith',  skin:'#9aa8b6', shade:'#333a44', robe:'#2c3550', glow:'#8fe3ff', eye:'#bff6ff', hold:2.0, w:16 },
+  { id:'lich',    name:'Storm Lich',        style:'lich',    skin:'#dbe7ff', shade:'#4a5d8f', robe:'#3d5bff', glow:'#6f9bff', eye:'#ff3030', hold:2.6, w:6, crown:true }
 ];
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const pickType = () => { let s = TYPES.reduce((a, t) => a + t.w, 0) * Math.random(); for (const t of TYPES) { if ((s -= t.w) < 0) return t; } return TYPES[0]; };
@@ -312,6 +314,7 @@ function spooky() { // a low moan that rises into a wail
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.12, t + 0.3); g.gain.linearRampToValueAtTime(0.0001, t + 1.9);
   o.connect(f); f.connect(g); g.connect(master); o.start(t); l.start(t); o.stop(t + 2); l.stop(t + 2);
 }
+function bloop() { tone(220, 0.18, 'sine', 0.12, 640); tone(330, 0.2, 'sine', 0.1, 900, 0.22); tone(180, 0.25, 'triangle', 0.08, 120, 0.45); }
 let beamNodes = null;
 function beamSound(on) {
   if (!ac) return;
@@ -388,6 +391,11 @@ addEventListener('pointermove', e => {
 });
 addEventListener('pointerup', () => dragging = null);
 
+/* ---------- 3D ghosts (three.js); the flat drawings below are the fallback ---------- */
+let world = null;
+const DIST = 4;
+import('./ghosts3d.js').then(m => { try { world = m.createGhostWorld($('gl')); world.resize(W, H, DPR, F); } catch (e) { world = null; } }).catch(() => {});
+
 /* ---------- canvas sizing ---------- */
 let W = 0, H = 0, DPR = 1, F = 400;
 function resize() {
@@ -395,6 +403,7 @@ function resize() {
   W = view.clientWidth; H = view.clientHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   F = Math.max(W, H) / (2 * Math.tan(32 * D2R));
+  if (world) world.resize(W, H, DPR, F);
 }
 addEventListener('resize', resize); resize();
 
@@ -410,10 +419,11 @@ function spawn() {
     swoopT: rnd(3, 7), tyaw: null, tpitch: null, blink: rnd(1, 4), prog: 0, state: 'live',
     sx: 0, sy: 0, vis: false, flick: 0
   });
-  spooky();
+  type.silly ? bloop() : spooky();
 }
 
 function drawGhost(c, g, t, s, opts = {}) {
+  if (g.type.style === 'gloop') return drawBloop2D(c, g, t, s, opts);
   const T = g.type, ph = g.ph, st = opts.scared || 0, look = opts.look || [0, 0];
   const fl = 0.85 + 0.15 * Math.sin(t * 13 + ph) * Math.sin(t * 7.3 + ph);
   const jaw = 0.18 + 0.4 * Math.max(0, Math.sin(t * 1.7 + ph)) ** 2 + st * 0.45;
@@ -598,6 +608,26 @@ function drawGhost(c, g, t, s, opts = {}) {
   c.restore();
 }
 
+function drawBloop2D(c, g, t, s, opts) {
+  const T = g.type, sq = Math.sin(t * 4 + g.ph) * 0.07;
+  c.save(); c.scale(s * (1 - sq * 0.6), s * (1 + sq));
+  const gr = c.createRadialGradient(-0.3, -0.5, 0.1, 0, -0.2, 1.3);
+  gr.addColorStop(0, 'rgba(230,248,255,.95)'); gr.addColorStop(0.5, rgba(T.skin, 0.8)); gr.addColorStop(1, rgba(T.shade, 0.6));
+  c.fillStyle = gr; c.beginPath();
+  c.moveTo(0, -1); c.bezierCurveTo(0.95, -1, 1.0, 0.2, 0.35, 0.8);
+  c.quadraticCurveTo(0.2 + Math.sin(t * 3) * 0.2, 1.4, 0.45 + Math.sin(t * 3) * 0.25, 1.7);
+  c.quadraticCurveTo(-0.1, 1.3, -0.35, 0.8); c.bezierCurveTo(-1.0, 0.2, -0.95, -1, 0, -1); c.fill();
+  [[-0.33, -0.45, 0.25], [0.3, -0.52, 0.19]].forEach(([x, y, r], i) => {
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+    const a = (opts.scared > 0.2 ? t * 14 : Math.sin(t * (1.3 + i)) * 1.5) * (i ? 1 : -1);
+    c.fillStyle = '#0b0f1c'; c.beginPath(); c.arc(x + Math.cos(a) * r * 0.45, y + Math.sin(a) * r * 0.45, r * 0.45, 0, TAU); c.fill();
+  });
+  c.strokeStyle = '#06213d'; c.lineWidth = 0.06; c.lineCap = 'round';
+  c.beginPath(); c.arc(0.03, -0.12, 0.24, 0.3, Math.PI - 0.5); c.stroke();
+  c.fillStyle = '#fff'; c.fillRect(-0.04, 0.1, 0.08, 0.1);
+  c.restore();
+}
+
 /* ---------- radar ---------- */
 function drawRadar(t) {
   const s = radar.width, r = s / 2, c = rctx;
@@ -664,15 +694,18 @@ $('full').addEventListener('click', async () => {
 $('closeFs').addEventListener('click', () => $('fsPanel').classList.remove('open'));
 
 /* ---------- collection panel ---------- */
+const icons = {};
 $('lcd').addEventListener('click', () => {
   const grid = $('grid'); grid.innerHTML = '';
   for (const T of TYPES) {
     const n = save.by[T.id] || 0, cell = document.createElement('div');
     cell.className = 'cell' + (n ? '' : ' none');
-    const c = document.createElement('canvas'); c.width = 144; c.height = 144;
+    let c;
+    if (world) { try { icons[T.id] = icons[T.id] || world.icon(T.id); c = new Image(); c.src = icons[T.id]; c.width = 72; c.height = 72; cell.append(c); } catch (e) { c = null; } }
+    if (!c) { c = document.createElement('canvas'); c.width = 144; c.height = 144;
     const x = c.getContext('2d'); x.translate(72, 58);
     drawGhost(x, { type:T, ph:1, blink:1 }, 0.4, 36);
-    cell.append(c);
+    cell.append(c); }
     cell.insertAdjacentHTML('beforeend', `<b>${n ? T.name : '???'}</b><span>${n}</span>`);
     grid.append(cell);
   }
@@ -731,6 +764,15 @@ $('power').addEventListener('click', async () => {
   else cameraTrouble(r);
 });
 
+function captured(g) {
+  g.state = 'gone';
+  save.total++; save.by[g.type.id] = (save.by[g.type.id] || 0) + 1; store(); showCount();
+  $('bannerName').textContent = g.type.name + (g.type.crown ? '  ★ RARE ★' : '') + '  +1';
+  banner.classList.add('show'); bannerT = 2.2; $('hint').textContent = 'GHOST CAPTURED!';
+  for (let i = 0; i < 40; i++) { const an = rnd(0, TAU), sp = rnd(80, 260); parts.push({ x: W / 2, y: H - 8, vx: Math.cos(an) * sp, vy: -Math.abs(Math.sin(an)) * sp, life: 1, col: i % 3 ? g.type.glow : '#fff', kind: 'spark' }); }
+  T0 = 0.35;
+}
+
 /* ---------- main loop ---------- */
 let last = performance.now(), beepT = 0, T0 = 0;
 function frame(now) {
@@ -766,7 +808,7 @@ function frame(now) {
       if (g.swoopT <= 0) { g.tyaw = g.yaw + rnd(-40, 40) * D2R; g.tpitch = clamp(g.pitch + rnd(-12, 12) * D2R, -0.15, 0.45); g.swoopT = rnd(2.5, 6); }
       if (g.tyaw != null && !(holding && target === g)) { g.yaw = lerp(g.yaw, g.tyaw, dt * 1.8); g.pitch = lerp(g.pitch, g.tpitch, dt * 1.8); }
       const yy = g.yaw + Math.sin(t * 0.7 + g.ph) * 3 * D2R, pp = g.pitch + Math.sin(t * 1.3 + g.ph) * 2.5 * D2R;
-      const w = dirOf(yy, pp);
+      const w = dirOf(yy, pp); g.w = w;
       const ang = Math.acos(clamp(dot(w, fwd), -1, 1));
       if (ang < nearestAng) { nearestAng = ang; nearest = g; }
       const vx = dot(w, R), vy = dot(w, U), vz = dot(w, B);
@@ -785,7 +827,7 @@ function frame(now) {
       if (g.age > g.life && !g.vis) g.state = 'gone';
     }
   }
-  ghosts = ghosts.filter(g => g.state !== 'gone');
+  ghosts = ghosts.filter(g => { if (g.state !== 'gone') return true; if (world) world.remove(g); return false; });
 
   // targeting
   if (holding) { if (!target || target.state !== 'live' || !target.vis) target = best; }
@@ -796,14 +838,37 @@ function frame(now) {
     beamPitch(target.prog);
     if (Math.random() < 0.4) buzz(8);
     if (target.prog >= 1) {
-      target.state = 'suck'; target.suckT = 0; target.s0 = [target.sx, target.sy];
+      target.state = 'suck'; target.suckT = 0; target.s0 = [target.sx, target.sy]; target.s0w = target.w.map(v => v * DIST);
       suckSound(); winSound(); buzz([40, 30, 80]);
       target = null;
     }
   } else beamPitch(0);
 
   // ghosts
-  for (const g of ghosts) {
+  const hh = 1.5 * (H / 2) / F * 1.05, nozW = [fwd[0] * 1.5 - U[0] * hh, fwd[1] * 1.5 - U[1] * hh, fwd[2] * 1.5 - U[2] * hh];
+  const proj = p => { const z = -dot(p, B) || 0.001; return [cx + F * dot(p, R) / z, cy - F * dot(p, U) / z]; };
+  if (world) {
+    for (const g of ghosts) {
+      if (g.state === 'live' && g.w) {
+        const p = g.prog, pull = p * 0.25, appear = clamp(g.age / 1.2, 0, 1);
+        const base = g.w.map(v => v * DIST);
+        const pos = base.map((v, i) => lerp(v, nozW[i], pull) + (p ? rnd(-0.03, 0.03) * p : 0));
+        world.update(g, t, pos, appear * (Math.random() < 0.015 ? 0.45 : 1), p);
+        if (g.vis && Math.random() < 0.25) parts.push({ x: g.sx + rnd(-g.rad, g.rad) * 0.6, y: g.sy + g.rad * 1.4, vx: rnd(-10, 10), vy: rnd(10, 30), life: 1, col: g.type.glow, kind: 'spark' });
+      } else if (g.state === 'suck') {
+        g.suckT += dt;
+        const k = clamp(g.suckT / 0.9, 0, 1), e = k * k * (3 - 2 * k), spin = e * 4 * Math.PI;
+        const pos = g.s0w.map((v, i) => lerp(v, nozW[i], e) + (R[i] * Math.sin(spin) * 0.6 + U[i] * Math.cos(spin) * 0.35) * (1 - e));
+        world.update(g, t, pos, 1 - k * 0.4, 1, spin, e * 1.4 * (1 - e) + 0.3 * (1 - e), Math.max(0.05, 1 - e * 0.9));
+        const [rx, ry] = proj(pos);
+        for (let i = 0; i < 4; i++) parts.push({ x: rx + rnd(-30, 30) * (1 - e), y: ry + rnd(-30, 30) * (1 - e), tx: nozzle[0], ty: nozzle[1], life: 1, col: i % 2 ? g.type.glow : '#ffffff', kind: 'suck', sp: rnd(2.5, 4) });
+        if (k >= 1) captured(g);
+      }
+    }
+    world.setCamera(R, U, B);
+    world.render();
+  }
+  if (!world) for (const g of ghosts) {
     if (g.state === 'live' && g.vis) {
       const p = g.prog, pull = p * 0.25;
       const x = lerp(g.sx, nozzle[0], pull), y = lerp(g.sy, nozzle[1], pull);
@@ -840,17 +905,10 @@ function frame(now) {
       drawGhost(c, g, t, g.rad / 1.1 * (1 - e * 0.85), { scared: 1 });
       c.restore();
       for (let i = 0; i < 4; i++) parts.push({ x: rx + rnd(-30, 30) * (1 - e), y: ry + rnd(-30, 30) * (1 - e), tx: nozzle[0], ty: nozzle[1], life: 1, col: i % 2 ? g.type.glow : '#ffffff', kind: 'suck', sp: rnd(2.5, 4) });
-      if (k >= 1) {
-        g.state = 'gone';
-        save.total++; save.by[g.type.id] = (save.by[g.type.id] || 0) + 1; store(); showCount();
-        $('bannerName').textContent = g.type.name + (g.type.crown ? '  ★ RARE ★' : '') + '  +1';
-        banner.classList.add('show'); bannerT = 2.2; $('hint').textContent = 'GHOST CAPTURED!';
-        for (let i = 0; i < 40; i++) { const an = rnd(0, TAU), sp = rnd(80, 260); parts.push({ x: nozzle[0], y: H - 8, vx: Math.cos(an) * sp, vy: -Math.abs(Math.sin(an)) * sp, life: 1, col: i % 3 ? g.type.glow : '#fff', kind: 'spark' }); }
-        T0 = 0.35;
-      }
+      if (k >= 1) captured(g);
     }
   }
-  ghosts = ghosts.filter(g => g.state !== 'gone');
+  ghosts = ghosts.filter(g => { if (g.state !== 'gone') return true; if (world) world.remove(g); return false; });
 
   // beam
   if (holding) {
@@ -956,7 +1014,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) up(); });
-window.__ghost = { ghosts: () => ghosts, spawn, setYaw: v => dragYaw = v, draw: drawGhost, TYPES };
+window.__ghost = { ghosts: () => ghosts, spawn, setYaw: v => dragYaw = v, draw: drawGhost, TYPES, world: () => world };
 })();
 </script>
 </body>

@@ -91,6 +91,13 @@ Robert Goodson's personal site. Read `README.md` for how content, the build and 
 - Stars go into the playground's own save (`river-galactic-playground-star-squad-v1`, `stars.monster`), so the plaza counts 36. Missions: 30 cars, 5 Dino Robots, 3 cheese mountains. Nobody loses: rivals rubber band and ease off near the end.
 - Flash drives forward by himself. Steering, jump and Lightning Boost work on an Xbox controller, keyboard and touch buttons, in landscape and portrait.
 
+## Ghost Tracker (game for River)
+
+- `static/games/ghost-tracker/` at `/games/ghost-tracker/` (28 to 29 November 2026): the phone camera becomes a ghost tracker housed in a metal device. Ghosts stay put in the room using the motion sensor (drag to look where there is none), a radar, arrow and beeps lead to them, and holding Capture sucks them into the phone. Collection saves to `ghost-tracker-v1` in the browser.
+- The ghosts are 3D (three.js r170 kept in `vendor/`, loaded by `ghosts3d.js`); the flat canvas drawings in `index.html` are only the fallback when WebGL or the module fails. They are original designs in a classic ghost-movie spirit (see-through, human faces, glowing eyes, torn robes) plus Bloop, a goofy blue slime ghost. Robert asked for scary, movie-style ghosts; never copy or closely imitate the film's actual characters (no Slimer or Stay Puft lookalikes, even recoloured).
+- iPhones cannot make a web page full screen, so FULL shows Add to Home Screen steps there; `manifest.webmanifest` opens it full screen from the icon. Camera needs Safari, Chrome or Edge with JavaScript on; a camera failure shows a Try again screen, never a silent stand-in.
+- Test it served over HTTP (modules do not load from file://), with Chromium's fake camera and SwiftShader; `window.__ghost` exposes `ghosts`, `spawn`, `TYPES` and `world` for tests.
+
 ## Design rules
 
 - Concept: "Glass on the lake" (25 October 2026). Robert gave full creative permission and asked for something extraordinary, built on Apple's current Liquid Glass. There is no brand colour. The whole site is lit by the real sky over the lake he sails on, right now.
