@@ -315,6 +315,41 @@ function spooky() { // a low moan that rises into a wail
   o.connect(f); f.connect(g); g.connect(master); o.start(t); l.start(t); o.stop(t + 2); l.stop(t + 2);
 }
 function bloop() { tone(220, 0.18, 'sine', 0.12, 640); tone(330, 0.2, 'sine', 0.1, 900, 0.22); tone(180, 0.25, 'triangle', 0.08, 120, 0.45); }
+// each ghost moans from where it is in the room (HRTF, best with headphones)
+function ghostVoice(g) {
+  if (!ac) return;
+  try {
+    const o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), f = ac.createBiquadFilter(), gn = ac.createGain(), p = ac.createPanner();
+    p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1.5; p.rolloffFactor = 1.2;
+    const silly = g.type.silly;
+    o.type = silly ? 'sine' : 'sawtooth'; o.frequency.value = silly ? rnd(380, 460) : rnd(60, 95);
+    l.frequency.value = silly ? rnd(5, 8) : rnd(0.15, 0.4); lg.gain.value = silly ? 90 : 22;
+    l.connect(lg); lg.connect(o.frequency);
+    f.type = 'bandpass'; f.frequency.value = silly ? 900 : rnd(380, 620); f.Q.value = silly ? 1 : 5;
+    gn.gain.value = 0; o.connect(f); f.connect(gn); gn.connect(p); p.connect(master);
+    o.start(); l.start(); g.voice = { o, l, gn, p };
+  } catch (e) {}
+}
+function voiceAt(g, pos, level) {
+  const v = g.voice; if (!v) return; const t = ac.currentTime;
+  if (v.p.positionX) { v.p.positionX.setTargetAtTime(pos[0], t, 0.05); v.p.positionY.setTargetAtTime(pos[1], t, 0.05); v.p.positionZ.setTargetAtTime(pos[2], t, 0.05); }
+  else v.p.setPosition(pos[0], pos[1], pos[2]);
+  v.gn.gain.setTargetAtTime(level, t, 0.15);
+}
+function voiceStop(g) { const v = g.voice; if (!v) return; g.voice = null; try { const t = ac.currentTime; v.gn.gain.setTargetAtTime(0, t, 0.08); v.o.stop(t + 0.5); v.l.stop(t + 0.5); } catch (e) {} }
+function listenFrom(fwd) {
+  if (!ac) return; const L = ac.listener;
+  if (L.forwardX) { L.forwardX.value = fwd[0]; L.forwardY.value = fwd[1]; L.forwardZ.value = fwd[2]; L.upX.value = U[0]; L.upY.value = U[1]; L.upZ.value = U[2]; }
+  else if (L.setOrientation) L.setOrientation(fwd[0], fwd[1], fwd[2], U[0], U[1], U[2]);
+}
+function scream() {
+  if (!ac || !soundOn) return;
+  const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter();
+  f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 1.5; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
+  for (const d of [0, 13, -9]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(500 + d, t); o.frequency.exponentialRampToValueAtTime(1500 + d * 3, t + 0.25); o.frequency.exponentialRampToValueAtTime(260, t + 1.0); o.connect(f); o.start(t); o.stop(t + 1.05); }
+  f.connect(g); g.connect(master);
+}
+function giggle() { for (let i = 0; i < 6; i++) tone(520 + (i % 2) * 260 + i * 40, 0.09, 'sine', 0.1, 900 + i * 60, i * 0.1); tone(160, 0.35, 'triangle', 0.12, 90, 0.05); }
 let beamNodes = null;
 function beamSound(on) {
   if (!ac) return;
@@ -394,7 +429,12 @@ addEventListener('pointerup', () => dragging = null);
 /* ---------- 3D ghosts (three.js); the flat drawings below are the fallback ---------- */
 let world = null;
 const DIST = 4;
-import('./ghosts3d.js').then(m => { try { world = m.createGhostWorld($('gl')); world.resize(W, H, DPR, F); } catch (e) { world = null; } }).catch(() => {});
+import('./ghosts3d.js').then(m => { try { world = m.createGhostWorld($('gl')); world.resize(W, H, DPR, F); handVideo(); } catch (e) { world = null; } }).catch(() => {});
+function handVideo() { // the 3D pipeline draws the camera picture itself, so it can glow, warp and grain it
+  if (!world || !running) return;
+  world.setVideo(window.__camOk ? video : null);
+  video.style.opacity = '0';
+}
 
 /* ---------- canvas sizing ---------- */
 let W = 0, H = 0, DPR = 1, F = 400;
@@ -420,6 +460,7 @@ function spawn() {
     sx: 0, sy: 0, vis: false, flick: 0
   });
   type.silly ? bloop() : spooky();
+  ghostVoice(ghosts[ghosts.length - 1]);
 }
 
 function drawGhost(c, g, t, s, opts = {}) {
@@ -665,7 +706,7 @@ cap.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat) down(e); });
 addEventListener('keyup', e => { if (e.code === 'Space') up(); });
 
-$('sound').addEventListener('click', () => { soundOn = !soundOn; $('sound').classList.toggle('off', !soundOn); if (!soundOn) beamSound(false); });
+$('sound').addEventListener('click', () => { soundOn = !soundOn; $('sound').classList.toggle('off', !soundOn); if (!soundOn) beamSound(false); if (master) master.gain.value = soundOn ? 0.55 : 0; });
 
 
 /* ---------- full screen ---------- */
@@ -727,7 +768,7 @@ function go(camOk) {
   const st = $('start');
   window.__camOk = camOk;
   st.style.transition = 'opacity .5s'; st.style.opacity = 0; setTimeout(() => st.remove(), 500);
-  running = true; startTime = performance.now();
+  running = true; startTime = performance.now(); handVideo();
   if (!gotGyro) { gyro = false; dragYaw = 0; }
   $('hint').textContent = gotGyro ? 'WALK AROUND AND LOOK' : (camOk ? 'DRAG TO LOOK AROUND' : 'CAMERA OFF · DRAG TO LOOK');
 }
@@ -764,13 +805,37 @@ $('power').addEventListener('click', async () => {
   else cameraTrouble(r);
 });
 
+let shakeAmt = 0, caBurst = 0, flashAmt = 0, splats = [], hintHold = 0;
+function hit(g) { // the ghost reaches the camera, passes through and reappears behind you
+  if (g.type.silly) {
+    for (let i = 0; i < 9; i++) splats.push({ x: rnd(0.08, 0.92) * W, y: rnd(0.08, 0.7) * H, r: rnd(14, 38), drip: 0, vy: rnd(6, 22), life: rnd(3.5, 5) });
+    giggle(); buzz([30, 30, 30]); bannerT = 0; $('hint').textContent = 'SLIMED BY BLOOP!'; hintHold = 2.5; shakeAmt = 0.4;
+  } else { shakeAmt = 1; caBurst = 0.03; flashAmt = 0.45; buzz([60, 40, 140]); $('hint').textContent = 'WHOA!'; hintHold = 1.5; }
+  g.yaw += (Math.random() < 0.5 ? 1 : -1) * rnd(120, 200) * D2R; g.tyaw = g.yaw; g.age = 0; g.lungeT = rnd(14, 26); g.prog = 0; g.state = 'live';
+}
+function drawSplats(c, dt) {
+  for (const b of splats) {
+    b.life -= dt; b.drip += b.vy * dt;
+    c.save(); c.globalAlpha = clamp(b.life, 0, 1) * 0.9;
+    const gr = c.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, 1, b.x, b.y, b.r * 1.2);
+    gr.addColorStop(0, '#d8f3ff'); gr.addColorStop(0.35, '#5cc4ff'); gr.addColorStop(1, 'rgba(10,70,150,.85)');
+    c.fillStyle = gr;
+    c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.fill();
+    c.fillRect(b.x - b.r * 0.22, b.y, b.r * 0.44, b.drip);
+    c.beginPath(); c.arc(b.x, b.y + b.drip, b.r * 0.26, 0, TAU); c.fill();
+    for (let k = 0; k < 4; k++) { const a = k * 1.7 + b.r; c.beginPath(); c.arc(b.x + Math.cos(a) * b.r * 1.15, b.y + Math.sin(a) * b.r * 1.15, b.r * 0.22, 0, TAU); c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(b.x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.22, b.r * 0.12, -0.6, 0, TAU); c.fill();
+    c.restore();
+  }
+  splats = splats.filter(b => b.life > 0);
+}
 function captured(g) {
   g.state = 'gone';
   save.total++; save.by[g.type.id] = (save.by[g.type.id] || 0) + 1; store(); showCount();
   $('bannerName').textContent = g.type.name + (g.type.crown ? '  ★ RARE ★' : '') + '  +1';
   banner.classList.add('show'); bannerT = 2.2; $('hint').textContent = 'GHOST CAPTURED!';
   for (let i = 0; i < 40; i++) { const an = rnd(0, TAU), sp = rnd(80, 260); parts.push({ x: W / 2, y: H - 8, vx: Math.cos(an) * sp, vy: -Math.abs(Math.sin(an)) * sp, life: 1, col: i % 3 ? g.type.glow : '#fff', kind: 'spark' }); }
-  T0 = 0.35;
+  T0 = world ? 0 : 0.35; flashAmt = 0.55; caBurst = 0.02;
 }
 
 /* ---------- main loop ---------- */
@@ -827,7 +892,7 @@ function frame(now) {
       if (g.age > g.life && !g.vis) g.state = 'gone';
     }
   }
-  ghosts = ghosts.filter(g => { if (g.state !== 'gone') return true; if (world) world.remove(g); return false; });
+  ghosts = ghosts.filter(g => { if (g.state !== 'gone') return true; if (world) world.remove(g); voiceStop(g); return false; });
 
   // targeting
   if (holding) { if (!target || target.state !== 'live' || !target.vis) target = best; }
@@ -846,6 +911,7 @@ function frame(now) {
 
   // ghosts
   const hh = 1.5 * (H / 2) / F * 1.05, nozW = [fwd[0] * 1.5 - U[0] * hh, fwd[1] * 1.5 - U[1] * hh, fwd[2] * 1.5 - U[2] * hh];
+  const focus = [];
   const proj = p => { const z = -dot(p, B) || 0.001; return [cx + F * dot(p, R) / z, cy - F * dot(p, U) / z]; };
   if (world) {
     for (const g of ghosts) {
@@ -854,7 +920,20 @@ function frame(now) {
         const base = g.w.map(v => v * DIST);
         const pos = base.map((v, i) => lerp(v, nozW[i], pull) + (p ? rnd(-0.03, 0.03) * p : 0));
         world.update(g, t, pos, appear * (Math.random() < 0.015 ? 0.45 : 1), p);
+        voiceAt(g, pos, 0.07 * appear);
+        if (g.vis) focus.push([g.sx / W, 1 - g.sy / H, g.rad * 1.3 / H]);
+        if (g.vis && g.age < 1.3) for (let i = 0; i < 3; i++) { const a = rnd(0, TAU), r = g.rad * rnd(1.5, 2.6); parts.push({ x: g.sx + Math.cos(a) * r, y: g.sy + Math.sin(a) * r, tx: g.sx, ty: g.sy, life: 1, col: g.type.glow, kind: 'suck', sp: rnd(2, 3.5) }); }
+        // now and then a ghost rushes the camera (Bloop slimes the lens instead)
+        if (g.vis && target !== g && g.age > 3) { g.lungeT = (g.lungeT ?? rnd(7, 15)) - dt; if (g.lungeT <= 0) { g.state = 'lunge'; g.lt = 0; if (!g.type.silly) scream(); else tone(300, 0.6, 'sine', 0.12, 1200); } }
         if (g.vis && Math.random() < 0.25) parts.push({ x: g.sx + rnd(-g.rad, g.rad) * 0.6, y: g.sy + g.rad * 1.4, vx: rnd(-10, 10), vy: rnd(10, 30), life: 1, col: g.type.glow, kind: 'spark' });
+      } else if (g.state === 'lunge') {
+        g.lt += dt;
+        const k = clamp(g.lt / 0.8, 0, 1), e = k * k * k, d = lerp(DIST, 0.3, e);
+        const pos = g.w.map(v => v * d);
+        world.update(g, t, pos, 1, g.type.silly ? 0.3 : 0.9);
+        voiceAt(g, pos, 0.2);
+        const [lx, ly] = proj(pos); focus.push([lx / W, 1 - ly / H, g.rad * DIST / d * 1.3 / H]);
+        if (k >= 1) hit(g);
       } else if (g.state === 'suck') {
         g.suckT += dt;
         const k = clamp(g.suckT / 0.9, 0, 1), e = k * k * (3 - 2 * k), spin = e * 4 * Math.PI;
@@ -865,8 +944,13 @@ function frame(now) {
         if (k >= 1) captured(g);
       }
     }
+    shakeAmt = Math.max(0, shakeAmt - dt * 2.2); caBurst = Math.max(0, caBurst - dt * 0.05); flashAmt = Math.max(0, flashAmt - dt * 1.6);
+    world.fx.shake = [rnd(-1, 1) * 0.014 * shakeAmt, rnd(-1, 1) * 0.014 * shakeAmt];
+    world.fx.ca = caBurst + (target ? 0.002 + target.prog * 0.007 : 0);
+    world.fx.flash = flashAmt; world.fx.focus = focus;
     world.setCamera(R, U, B);
-    world.render();
+    world.render(t);
+    listenFrom(fwd);
   }
   if (!world) for (const g of ghosts) {
     if (g.state === 'live' && g.vis) {
@@ -908,7 +992,7 @@ function frame(now) {
       if (k >= 1) captured(g);
     }
   }
-  ghosts = ghosts.filter(g => { if (g.state !== 'gone') return true; if (world) world.remove(g); return false; });
+  ghosts = ghosts.filter(g => { if (g.state !== 'gone') return true; if (world) world.remove(g); voiceStop(g); return false; });
 
   // beam
   if (holding) {
@@ -987,6 +1071,8 @@ function frame(now) {
     c.restore();
   }
 
+  drawSplats(c, dt);
+
   // readouts
   const sig = nearest ? clamp(1 - nearestAng / Math.PI, 0, 1) ** 1.6 : 0;
   const shown = best ? Math.max(sig, 0.85) : sig;
@@ -1003,7 +1089,7 @@ function frame(now) {
   else { st = 'SCANNING'; hint = 'SCANNING…'; }
   $('statusTxt').textContent = st;
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) banner.classList.remove('show'); }
-  else $('hint').textContent = hint;
+  else if ((hintHold -= dt) <= 0) $('hint').textContent = hint;
 
   // geiger beeps that speed up as you get close
   beepT -= dt;

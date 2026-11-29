@@ -4,6 +4,7 @@
 import * as THREE from './vendor/three.module.min.js';
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
+THREE.ColorManagement.enabled = false; // colours are used exactly as written, matching the camera picture
 const TAU = Math.PI * 2;
 const col = h => new THREE.Color(h);
 
@@ -385,18 +386,85 @@ function animate(obj, t, alpha, struggle, ph) {
   }
 }
 
+/* ---------- the cinematic pipeline: camera picture, ghosts, glow, shimmer, grain ---------- */
+const FS_VERT = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
+const fsGeo = new THREE.BufferGeometry();
+fsGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+fsGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
+const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+function fsPass(frag, uniforms) {
+  const m = new THREE.ShaderMaterial({ uniforms, vertexShader:FS_VERT, fragmentShader:frag, depthTest:false, depthWrite:false });
+  const mesh = new THREE.Mesh(fsGeo, m); mesh.frustumCulled = false;
+  const sc = new THREE.Scene(); sc.add(mesh); return { m, sc };
+}
+const DOWN = `uniform sampler2D tSrc; uniform vec2 uTx; varying vec2 vUv;
+  void main(){ vec4 c=texture2D(tSrc,vUv+uTx*vec2(-1,-1))+texture2D(tSrc,vUv+uTx*vec2(1,-1))+texture2D(tSrc,vUv+uTx*vec2(-1,1))+texture2D(tSrc,vUv+uTx*vec2(1,1));
+    c*=.25; float l=dot(c.rgb,vec3(.3,.59,.11)); gl_FragColor=vec4(c.rgb*smoothstep(.5,.95,l),1.); }`;
+const BLUR = `uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv;
+  void main(){ vec3 c=texture2D(tSrc,vUv).rgb*.227;
+    c+=(texture2D(tSrc,vUv+uDir*1.385).rgb+texture2D(tSrc,vUv-uDir*1.385).rgb)*.316;
+    c+=(texture2D(tSrc,vUv+uDir*3.231).rgb+texture2D(tSrc,vUv-uDir*3.231).rgb)*.07;
+    gl_FragColor=vec4(c,1.); }`;
+const COMP = `uniform sampler2D tVideo,tGhost,tB1,tB2; uniform float uHasVideo,uTime,uCA,uFlash,uLum,uAspect;
+  uniform vec2 uVS,uVO,uShake,uRes; uniform vec3 uG[4]; uniform int uGN; varying vec2 vUv;
+  float hh(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+  float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }
+  void main(){
+    vec2 uv=vUv+uShake; float near=0.; vec2 off=vec2(0.);
+    for(int i=0;i<4;i++){ if(i>=uGN) break;
+      vec2 d=(uv-uG[i].xy)*vec2(uAspect,1.); float r=uG[i].z; float f=smoothstep(r*1.9,r*.15,length(d)); near=max(near,f);
+      off+=(vec2(vn(uv*16.+uTime*1.6),vn(uv*16.-uTime*1.3+7.))-.5)*.022*f; }
+    vec2 vu=uv+off; vec2 dir=vu-.5; float ca=uCA+near*.004;
+    vec3 bg;
+    if(uHasVideo>.5){ vec2 t=uVO+clamp(vu,0.,1.)*uVS; vec2 cd=dir*ca*uVS;
+      bg=vec3(texture2D(tVideo,t+cd).r,texture2D(tVideo,t).g,texture2D(tVideo,t-cd).b); }
+    else bg=mix(vec3(.02,.03,.05),vec3(.07,.09,.12),vu.y);
+    float l=dot(bg,vec3(.299,.587,.114));
+    bg=mix(bg,vec3(l)*vec3(.8,.95,1.15),near*.6)*(1.-near*.28);
+    vec2 gd=dir*uCA*1.5; vec4 g=texture2D(tGhost,uv); g.r=texture2D(tGhost,uv+gd).r; g.b=texture2D(tGhost,uv-gd).b;
+    vec3 bloom=texture2D(tB1,uv).rgb*.55+texture2D(tB2,uv).rgb*.8;
+    vec3 c=bg*(1.-g.a)+g.rgb*mix(1.12,.92,uLum)+bloom*mix(1.3,.6,uLum);
+    c+=(hh(vUv*uRes+fract(uTime)*91.)-.5)*.05;
+    c*=mix(.7,1.,smoothstep(1.2,.35,length((vUv-.5)*vec2(uAspect*.9,1.))));
+    c=mix(c,vec3(.85,1.,1.),uFlash);
+    gl_FragColor=vec4(c,1.);
+  }`;
+
 export function createGhostWorld(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha:true, antialias:true, powerPreference:'high-performance' });
-  renderer.setClearColor(0x000000, 0);
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha:false, antialias:false, powerPreference:'high-performance' });
+  renderer.autoClear = false;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 100);
   camera.matrixAutoUpdate = false;
   const BASE = 0.36; // world size of a ghost's head radius at size 1
+  const rt = (w, h, samples = 0) => new THREE.WebGLRenderTarget(w, h, { samples, depthBuffer:samples > 0 });
+  let rtG = rt(4, 4, 4), rtA = rt(2, 2), rtB = rt(2, 2), rtC = rt(1, 1), rtD = rt(1, 1);
+  const down = fsPass(DOWN, { tSrc:{ value:null }, uTx:{ value:new THREE.Vector2() } });
+  const blur = fsPass(BLUR, { tSrc:{ value:null }, uDir:{ value:new THREE.Vector2() } });
+  const comp = fsPass(COMP, {
+    tVideo:{ value:null }, tGhost:{ value:null }, tB1:{ value:null }, tB2:{ value:null }, uHasVideo:{ value:0 }, uTime:{ value:0 },
+    uCA:{ value:0 }, uFlash:{ value:0 }, uLum:{ value:0.4 }, uAspect:{ value:1 }, uVS:{ value:new THREE.Vector2(1, 1) }, uVO:{ value:new THREE.Vector2() },
+    uShake:{ value:new THREE.Vector2() }, uRes:{ value:new THREE.Vector2(1, 1) }, uG:{ value:[0, 1, 2, 3].map(() => new THREE.Vector3()) }, uGN:{ value:0 }
+  });
+  let video = null, vtex = null, frame = 0, W = 1, H = 1;
+  const lumC = document.createElement('canvas'); lumC.width = 16; lumC.height = 12;
+  const lumX = lumC.getContext('2d', { willReadFrequently:true });
+  const fx = { ca:0, flash:0, shake:[0, 0], focus:[] };
+  const run = (pass, target) => { renderer.setRenderTarget(target); renderer.render(pass.sc, fsCam); };
   const world = {
-    BASE,
-    resize(W, H, DPR, F) {
-      renderer.setPixelRatio(Math.min(2, DPR)); renderer.setSize(W, H, false);
-      camera.aspect = W / H; camera.fov = 2 * Math.atan(H / 2 / F) * 180 / Math.PI; camera.updateProjectionMatrix();
+    BASE, fx,
+    resize(w, h, DPR, F) {
+      W = w; H = h;
+      const pr = Math.min(1.6, DPR); renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
+      const pw = Math.max(4, Math.round(w * pr)), ph = Math.max(4, Math.round(h * pr));
+      rtG.setSize(pw, ph); rtA.setSize(pw >> 2, ph >> 2); rtB.setSize(pw >> 2, ph >> 2); rtC.setSize(pw >> 3, ph >> 3); rtD.setSize(pw >> 3, ph >> 3);
+      comp.m.uniforms.uAspect.value = w / h; comp.m.uniforms.uRes.value.set(pw, ph);
+      camera.aspect = w / h; camera.fov = 2 * Math.atan(h / 2 / F) * 180 / Math.PI; camera.updateProjectionMatrix();
+    },
+    setVideo(v) {
+      video = v; vtex = v ? new THREE.VideoTexture(v) : null;
+      if (vtex) { vtex.minFilter = vtex.magFilter = THREE.LinearFilter; vtex.generateMipmaps = false; }
+      comp.m.uniforms.tVideo.value = vtex; comp.m.uniforms.uHasVideo.value = vtex ? 1 : 0;
     },
     setCamera(R, U, B) {
       camera.matrix.makeBasis(new THREE.Vector3(...R), new THREE.Vector3(...U), new THREE.Vector3(...B));
@@ -404,10 +472,11 @@ export function createGhostWorld(canvas) {
     },
     add(g) { g.obj = build(g.type.id); scene.add(g.obj); },
     remove(g) { if (g.obj) { scene.remove(g.obj); g.obj = null; } },
-    // pos: [x,y,z] in the world; scale is the ghost's size; spin rotates it about the view (for the suck)
+    // pos: [x,y,z] in the world; spin rotates it about the view (for the suck)
     update(g, t, pos, alpha, struggle, spin = 0, stretch = 0, shrink = 1) {
       if (!g.obj) world.add(g);
       const o = g.obj;
+      o.visible = true;
       o.position.set(pos[0], pos[1], pos[2]);
       o.lookAt(0, 0, 0);
       o.rotateY(Math.sin(t * 0.8 + g.ph) * 0.25);
@@ -417,7 +486,34 @@ export function createGhostWorld(canvas) {
       o.scale.set(s * (1 - stretch * 0.5), s * (1 + stretch), s * (1 - stretch * 0.5));
       animate(o, t, alpha, struggle, g.ph);
     },
-    render() { renderer.render(scene, camera); },
+    render(t) {
+      frame++;
+      const u = comp.m.uniforms;
+      // match the room's light: brighter glow in the dark, more solid in daylight
+      if (video && video.readyState >= 2 && frame % 20 === 0) {
+        try {
+          lumX.drawImage(video, 0, 0, 16, 12); const d = lumX.getImageData(0, 0, 16, 12).data; let sum = 0;
+          for (let i = 0; i < d.length; i += 4) sum += d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+          u.uLum.value += (sum / (d.length / 4) / 255 - u.uLum.value) * 0.5;
+        } catch (e) {}
+      }
+      if (video && video.videoWidth) { // fit the camera picture to cover the screen
+        const A = W / H, V = video.videoWidth / video.videoHeight;
+        if (V > A) { u.uVS.value.set(A / V, 1); u.uVO.value.set((1 - A / V) / 2, 0); } else { u.uVS.value.set(1, V / A); u.uVO.value.set(0, (1 - V / A) / 2); }
+      }
+      renderer.setRenderTarget(rtG); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
+      down.m.uniforms.tSrc.value = rtG.texture; down.m.uniforms.uTx.value.set(1 / rtG.width, 1 / rtG.height); run(down, rtA);
+      blur.m.uniforms.tSrc.value = rtA.texture; blur.m.uniforms.uDir.value.set(1 / rtA.width, 0); run(blur, rtB);
+      blur.m.uniforms.tSrc.value = rtB.texture; blur.m.uniforms.uDir.value.set(0, 1 / rtA.height); run(blur, rtA);
+      down.m.uniforms.tSrc.value = rtA.texture; down.m.uniforms.uTx.value.set(1 / rtA.width, 1 / rtA.height); run(down, rtC);
+      blur.m.uniforms.tSrc.value = rtC.texture; blur.m.uniforms.uDir.value.set(1.5 / rtC.width, 0); run(blur, rtD);
+      blur.m.uniforms.tSrc.value = rtD.texture; blur.m.uniforms.uDir.value.set(0, 1.5 / rtC.height); run(blur, rtC);
+      u.tGhost.value = rtG.texture; u.tB1.value = rtA.texture; u.tB2.value = rtC.texture;
+      u.uTime.value = t; u.uCA.value = fx.ca; u.uFlash.value = fx.flash; u.uShake.value.set(fx.shake[0], fx.shake[1]);
+      u.uGN.value = Math.min(4, fx.focus.length);
+      for (let i = 0; i < u.uGN.value; i++) u.uG.value[i].set(fx.focus[i][0], fx.focus[i][1], fx.focus[i][2]);
+      run(comp, null);
+    },
     icon(id) {
       const c = document.createElement('canvas'); c.width = c.height = 160;
       const r = new THREE.WebGLRenderer({ canvas:c, alpha:true, antialias:true, preserveDrawingBuffer:true });
