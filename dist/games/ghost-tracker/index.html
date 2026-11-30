@@ -199,7 +199,7 @@ body{
           <i class="corner a"></i><i class="corner b"></i><i class="corner c"></i><i class="corner d"></i>
           <div class="bc" id="hint">SCANNING…</div>
         </div>
-        <div class="banner" id="banner"><b>CAPTURED!</b><span id="bannerName"></span></div>
+        <div class="banner" id="banner"><b id="bannerTitle">CAPTURED!</b><span id="bannerName"></span></div>
         <div class="start" id="start">
           <h1>GHOST<br>TRACKER</h1>
           <p>Walk around and look for ghosts. When you see one, hold the red button to suck it into the tracker!</p>
@@ -259,6 +259,7 @@ const TYPES = [
   { id:'warden',  name:'Grave Warden',      style:'ghoul',   skin:'#eadcc0', shade:'#6b5a40', robe:'#c98a2a', glow:'#ffad42', eye:'#fff0a0', hold:1.8, w:18 },
   { id:'gloop',   name:'Bloop',             style:'gloop',   skin:'#7fd3ff', shade:'#0c3f7a', robe:'#3db8ff', glow:'#3db8ff', eye:'#ffffff', hold:1.4, w:16, silly:true },
   { id:'wraith',  name:'Shadow Wraith',     style:'wraith',  skin:'#9aa8b6', shade:'#333a44', robe:'#2c3550', glow:'#8fe3ff', eye:'#bff6ff', hold:2.0, w:16 },
+  { id:'mallow',  name:"River's Marshmallow Man", style:'mallow', skin:'#f3efec', shade:'#8e22a6', robe:'#b44dff', glow:'#b44dff', eye:'#ff4df0', hold:5, w:0, boss:true },
   { id:'lich',    name:'Storm Lich',        style:'lich',    skin:'#dbe7ff', shade:'#4a5d8f', robe:'#3d5bff', glow:'#6f9bff', eye:'#ff3030', hold:2.6, w:6, crown:true }
 ];
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
@@ -321,11 +322,11 @@ function ghostVoice(g) {
   try {
     const o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), f = ac.createBiquadFilter(), gn = ac.createGain(), p = ac.createPanner();
     p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1.5; p.rolloffFactor = 1.2;
-    const silly = g.type.silly;
-    o.type = silly ? 'sine' : 'sawtooth'; o.frequency.value = silly ? rnd(380, 460) : rnd(60, 95);
+    const silly = g.type.silly, boss = g.type.boss;
+    o.type = silly ? 'sine' : 'sawtooth'; o.frequency.value = silly ? rnd(380, 460) : boss ? 42 : rnd(60, 95);
     l.frequency.value = silly ? rnd(5, 8) : rnd(0.15, 0.4); lg.gain.value = silly ? 90 : 22;
     l.connect(lg); lg.connect(o.frequency);
-    f.type = 'bandpass'; f.frequency.value = silly ? 900 : rnd(380, 620); f.Q.value = silly ? 1 : 5;
+    f.type = 'bandpass'; f.frequency.value = silly ? 900 : boss ? 260 : rnd(380, 620); f.Q.value = silly ? 1 : 5;
     gn.gain.value = 0; o.connect(f); f.connect(gn); gn.connect(p); p.connect(master);
     o.start(); l.start(); g.voice = { o, l, gn, p };
   } catch (e) {}
@@ -449,8 +450,10 @@ addEventListener('resize', resize); resize();
 
 /* ---------- ghosts ---------- */
 let ghosts = [], parts = [], nextSpawn = 1.2, firstSpawn = true;
-function spawn() {
-  const type = pickType();
+let bossDue = /[?&]boss=1/.test(location.search);
+const BOSS = () => TYPES.find(t => t.boss);
+function spawn(force) {
+  const type = force || pickType();
   const yawOff = firstSpawn ? rnd(-15, 15) : rnd(-160, 160);
   firstSpawn = false;
   ghosts.push({
@@ -459,12 +462,14 @@ function spawn() {
     swoopT: rnd(3, 7), tyaw: null, tpitch: null, blink: rnd(1, 4), prog: 0, state: 'live',
     sx: 0, sy: 0, vis: false, flick: 0
   });
+  if (type.boss) { const g = ghosts[ghosts.length - 1]; g.size = 2.4; g.dist = 6.5; g.pitch = rnd(1, 6) * D2R; g.life = 1e9; g.yaw = camYaw() + rnd(-50, 50) * D2R; bossArrives(); }
   type.silly ? bloop() : spooky();
   ghostVoice(ghosts[ghosts.length - 1]);
 }
 
 function drawGhost(c, g, t, s, opts = {}) {
   if (g.type.style === 'gloop') return drawBloop2D(c, g, t, s, opts);
+  if (g.type.style === 'mallow') return drawMallow2D(c, g, t, s, opts);
   const T = g.type, ph = g.ph, st = opts.scared || 0, look = opts.look || [0, 0];
   const fl = 0.85 + 0.15 * Math.sin(t * 13 + ph) * Math.sin(t * 7.3 + ph);
   const jaw = 0.18 + 0.4 * Math.max(0, Math.sin(t * 1.7 + ph)) ** 2 + st * 0.45;
@@ -649,6 +654,28 @@ function drawGhost(c, g, t, s, opts = {}) {
   c.restore();
 }
 
+function drawMallow2D(c, g, t, s, opts) {
+  const step = t * 2.1 + g.ph, sw = Math.sin(step);
+  c.save(); c.scale(s * 0.42, s * 0.42); c.translate(0, -Math.abs(sw) * 0.15);
+  const box = (x, y, sz, dots, rot = 0) => {
+    c.save(); c.translate(x, y); c.rotate(rot);
+    c.fillStyle = '#f3efec'; c.strokeStyle = 'rgba(180,77,255,.6)'; c.lineWidth = 0.06;
+    c.beginPath(); c.roundRect(-sz / 2, -sz / 2, sz, sz, sz * 0.25); c.fill(); c.stroke();
+    c.fillStyle = '#7d1592';
+    dots.forEach(([dx, dy]) => { c.beginPath(); c.arc(dx * sz, dy * sz, sz * 0.09, 0, TAU); c.fill(); });
+    c.restore();
+  };
+  const D5 = [[-.25, -.25], [.25, -.25], [0, 0], [-.25, .25], [.25, .25]], D4 = [[-.25, -.25], [.25, -.25], [-.25, .25], [.25, .25]];
+  c.strokeStyle = '#d8b886'; c.lineWidth = 0.05;
+  box(-0.5, 2.3 - 0.9, 0.95, D4, -0.3 + sw * 0.3); box(0.5, 2.3 - 0.9, 0.95, D4, 0.3 - sw * 0.3);
+  box(-0.35, 3.0, 1.0, D4, sw * 0.2); box(0.35, 3.0, 1.0, D4, -sw * 0.2);
+  box(0, 2.0, 1.15, D5); box(0, 0.85, 1.15, D5.concat([[0, -.35]]));
+  box(-1.15, 1.0, 0.95, D4, 0.2); box(1.15, 1.0, 0.95, D5, -0.2);
+  box(0, -0.35, 1.05, []);
+  c.fillStyle = '#7d1592'; c.beginPath(); c.arc(-0.18, -0.48, 0.09, 0, TAU); c.arc(0.18, -0.48, 0.09, 0, TAU); c.fill();
+  c.strokeStyle = '#7d1592'; c.lineWidth = 0.12; c.lineCap = 'round'; c.beginPath(); c.arc(0, -0.38, 0.28, 0.2 * Math.PI, 0.8 * Math.PI); c.stroke();
+  c.restore();
+}
 function drawBloop2D(c, g, t, s, opts) {
   const T = g.type, sq = Math.sin(t * 4 + g.ph) * 0.07;
   c.save(); c.scale(s * (1 - sq * 0.6), s * (1 + sq));
@@ -806,6 +833,17 @@ $('power').addEventListener('click', async () => {
 });
 
 let shakeAmt = 0, caBurst = 0, flashAmt = 0, splats = [], hintHold = 0;
+function stomp(v = 0.15) { tone(70, 0.35, 'sine', v * 1.6, 32); tone(120, 0.12, 'triangle', v, 50); }
+function bossArrives() {
+  [0, 0.45, 0.9].forEach(d => setTimeout(() => { stomp(0.18); shakeAmt = Math.max(shakeAmt, 0.5); buzz(60); }, d * 1000));
+  $('bannerTitle').textContent = 'WARNING!'; $('bannerName').textContent = "BOSS: RIVER'S MARSHMALLOW MAN";
+  banner.classList.add('show'); bannerT = 2.6; hintHold = 3; $('hint').textContent = 'FIND THE BOSS!';
+}
+function mallowAttack() { // he hurls a marshmallow at the lens
+  for (let i = 0; i < 5; i++) splats.push({ x: rnd(0.12, 0.88) * W, y: rnd(0.12, 0.65) * H, r: rnd(26, 48), drip: 0, vy: rnd(3, 10), life: rnd(3.5, 5), mallow: true, seed: Math.random() * 9 });
+  stomp(0.2); tone(180, 0.25, 'square', 0.08, 90, 0.05); shakeAmt = 0.8; buzz([50, 40, 90]);
+  hintHold = 2.5; $('hint').textContent = 'MARSHMALLOW ATTACK!';
+}
 function hit(g) { // the ghost reaches the camera, passes through and reappears behind you
   if (g.type.silly) {
     for (let i = 0; i < 9; i++) splats.push({ x: rnd(0.08, 0.92) * W, y: rnd(0.08, 0.7) * H, r: rnd(14, 38), drip: 0, vy: rnd(6, 22), life: rnd(3.5, 5) });
@@ -818,12 +856,14 @@ function drawSplats(c, dt) {
     b.life -= dt; b.drip += b.vy * dt;
     c.save(); c.globalAlpha = clamp(b.life, 0, 1) * 0.9;
     const gr = c.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, 1, b.x, b.y, b.r * 1.2);
-    gr.addColorStop(0, '#d8f3ff'); gr.addColorStop(0.35, '#5cc4ff'); gr.addColorStop(1, 'rgba(10,70,150,.85)');
+    if (b.mallow) { gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.6, '#f1ece8'); gr.addColorStop(1, 'rgba(200,190,185,.9)'); }
+    else { gr.addColorStop(0, '#d8f3ff'); gr.addColorStop(0.35, '#5cc4ff'); gr.addColorStop(1, 'rgba(10,70,150,.85)'); }
     c.fillStyle = gr;
     c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.fill();
     c.fillRect(b.x - b.r * 0.22, b.y, b.r * 0.44, b.drip);
     c.beginPath(); c.arc(b.x, b.y + b.drip, b.r * 0.26, 0, TAU); c.fill();
     for (let k = 0; k < 4; k++) { const a = k * 1.7 + b.r; c.beginPath(); c.arc(b.x + Math.cos(a) * b.r * 1.15, b.y + Math.sin(a) * b.r * 1.15, b.r * 0.22, 0, TAU); c.fill(); }
+    if (b.mallow) { c.fillStyle = '#7d1592'; for (let k = 0; k < 3; k++) { const a = b.seed + k * 2.1; c.beginPath(); c.arc(b.x + Math.cos(a) * b.r * 0.45, b.y + Math.sin(a) * b.r * 0.45, b.r * 0.16, 0, TAU); c.fill(); } }
     c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(b.x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.22, b.r * 0.12, -0.6, 0, TAU); c.fill();
     c.restore();
   }
@@ -831,8 +871,11 @@ function drawSplats(c, dt) {
 }
 function captured(g) {
   g.state = 'gone';
-  save.total++; save.by[g.type.id] = (save.by[g.type.id] || 0) + 1; store(); showCount();
-  $('bannerName').textContent = g.type.name + (g.type.crown ? '  ★ RARE ★' : '') + '  +1';
+  save.total++; save.by[g.type.id] = (save.by[g.type.id] || 0) + 1;
+  save.sinceBoss = g.type.boss ? 0 : (save.sinceBoss || 0) + 1; if (save.sinceBoss >= 4) { bossDue = true; save.sinceBoss = 0; nextSpawn = Math.min(nextSpawn, 3); }
+  store(); showCount();
+  $('bannerTitle').textContent = g.type.boss ? 'DEFEATED!' : 'CAPTURED!';
+  $('bannerName').textContent = g.type.name + (g.type.crown ? '  ★ RARE ★' : '') + (g.type.boss ? '  ★ BOSS ★' : '') + '  +1';
   banner.classList.add('show'); bannerT = 2.2; $('hint').textContent = 'GHOST CAPTURED!';
   for (let i = 0; i < 40; i++) { const an = rnd(0, TAU), sp = rnd(80, 260); parts.push({ x: W / 2, y: H - 8, vx: Math.cos(an) * sp, vy: -Math.abs(Math.sin(an)) * sp, life: 1, col: i % 3 ? g.type.glow : '#fff', kind: 'spark' }); }
   T0 = world ? 0 : 0.35; flashAmt = 0.55; caBurst = 0.02;
@@ -859,7 +902,9 @@ function frame(now) {
   // spawn
   nextSpawn -= dt;
   const live = ghosts.filter(g => g.state === 'live').length;
-  if (nextSpawn <= 0 && live < 3) { spawn(); nextSpawn = rnd(4, 9); }
+  const bossOut = ghosts.some(g => g.type.boss);
+  if (bossDue && !bossOut && nextSpawn <= 0 && live < 4) { bossDue = false; spawn(BOSS()); nextSpawn = rnd(5, 9); }
+  else if (nextSpawn <= 0 && live < (bossOut ? 2 : 3)) { spawn(); nextSpawn = rnd(4, 9); }
 
   const cx = W / 2, cy = H / 2, nozzle = [cx, H + 6];
   let best = null, bestD = 1e9, nearestAng = Math.PI, nearest = null;
@@ -903,7 +948,7 @@ function frame(now) {
     beamPitch(target.prog);
     if (Math.random() < 0.4) buzz(8);
     if (target.prog >= 1) {
-      target.state = 'suck'; target.suckT = 0; target.s0 = [target.sx, target.sy]; target.s0w = target.w.map(v => v * DIST);
+      target.state = 'suck'; target.suckT = 0; target.s0 = [target.sx, target.sy]; target.s0w = target.w.map(v => v * (target.dist || DIST));
       suckSound(); winSound(); buzz([40, 30, 80]);
       target = null;
     }
@@ -917,14 +962,16 @@ function frame(now) {
     for (const g of ghosts) {
       if (g.state === 'live' && g.w) {
         const p = g.prog, pull = p * 0.25, appear = clamp(g.age / 1.2, 0, 1);
-        const base = g.w.map(v => v * DIST);
+        const base = g.w.map(v => v * (g.dist || DIST));
         const pos = base.map((v, i) => lerp(v, nozW[i], pull) + (p ? rnd(-0.03, 0.03) * p : 0));
         world.update(g, t, pos, appear * (Math.random() < 0.015 ? 0.45 : 1), p);
-        voiceAt(g, pos, 0.07 * appear);
+        voiceAt(g, pos, (g.type.boss ? 0.16 : 0.07) * appear);
         if (g.vis) focus.push([g.sx / W, 1 - g.sy / H, g.rad * 1.3 / H]);
         if (g.vis && g.age < 1.3) for (let i = 0; i < 3; i++) { const a = rnd(0, TAU), r = g.rad * rnd(1.5, 2.6); parts.push({ x: g.sx + Math.cos(a) * r, y: g.sy + Math.sin(a) * r, tx: g.sx, ty: g.sy, life: 1, col: g.type.glow, kind: 'suck', sp: rnd(2, 3.5) }); }
         // now and then a ghost rushes the camera (Bloop slimes the lens instead)
-        if (g.vis && target !== g && g.age > 3) { g.lungeT = (g.lungeT ?? rnd(7, 15)) - dt; if (g.lungeT <= 0) { g.state = 'lunge'; g.lt = 0; if (!g.type.silly) scream(); else tone(300, 0.6, 'sine', 0.12, 1200); } }
+        if (g.type.boss) { g.stepT = (g.stepT ?? 0.9) - dt; if (g.stepT <= 0) { g.stepT = target === g ? 0.5 : 0.95; stomp(0.06); if (g.vis) shakeAmt = Math.max(shakeAmt, 0.12); } }
+        if (g.type.boss && g.vis && target !== g && g.age > 4) { g.lungeT = (g.lungeT ?? rnd(6, 10)) - dt; if (g.lungeT <= 0) { g.lungeT = rnd(9, 15); mallowAttack(); } }
+        else if (g.vis && target !== g && g.age > 3) { g.lungeT = (g.lungeT ?? rnd(7, 15)) - dt; if (g.lungeT <= 0) { g.state = 'lunge'; g.lt = 0; if (!g.type.silly) scream(); else tone(300, 0.6, 'sine', 0.12, 1200); } }
         if (g.vis && Math.random() < 0.25) parts.push({ x: g.sx + rnd(-g.rad, g.rad) * 0.6, y: g.sy + g.rad * 1.4, vx: rnd(-10, 10), vy: rnd(10, 30), life: 1, col: g.type.glow, kind: 'spark' });
       } else if (g.state === 'lunge') {
         g.lt += dt;
@@ -948,8 +995,10 @@ function frame(now) {
     world.fx.shake = [rnd(-1, 1) * 0.014 * shakeAmt, rnd(-1, 1) * 0.014 * shakeAmt];
     world.fx.ca = caBurst + (target ? 0.002 + target.prog * 0.007 : 0);
     world.fx.flash = flashAmt; world.fx.focus = focus;
+    world.setNozzle(nozW);
     world.setCamera(R, U, B);
     world.render(t);
+    for (const ev of world.events()) if (ev === 'pop') { tone(700, 0.08, 'sine', 0.12, 1700); tone(300, 0.12, 'triangle', 0.08, 120, 0.04); buzz(25); }
     listenFrom(fwd);
   }
   if (!world) for (const g of ghosts) {
