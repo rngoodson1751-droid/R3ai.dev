@@ -16,7 +16,8 @@ const LOOKS = {
   wraith:  { kind:'human', skin:'#8f9cad', deep:'#06080c', glow:'#86e0ff', eye:'#c6f7ff', hair:'none', gaunt:1.5, age:0.6, socket:1.4, nose:0.6, hood:true, dim:0.35, robe:'#24304a' },
   lich:    { kind:'human', skin:'#d6e4ff', deep:'#172452', glow:'#6f9bff', eye:'#ff3a30', hair:'wisps', hairCol:'#cfe0ff', gaunt:1.8, age:0.5, socket:1.5, nose:0.45, crown:true, sparks:true, robe:'#3550ff' },
   mallow:  { kind:'mallow', glow:'#b44dff', eye:'#ff4df0' },
-  gloop:   { kind:'gloop', skin:'#7fd3ff', deep:'#0c3f7a', glow:'#3db8ff', eye:'#ffffff' }
+  gloop:   { kind:'gloop', skin:'#7fd3ff', deep:'#0c3f7a', glow:'#3db8ff', eye:'#ffffff' },
+  poohead: { kind:'poo', skin:'#9a6a35', deep:'#2e1a08', glow:'#8cff3a', eye:'#ff2a14' }
 };
 
 const NOISE = `
@@ -296,6 +297,11 @@ function buildHuman(id, L) {
 let gloopGeo = null;
 function buildGloop(L) {
   const u = { uAlpha:{ value:1 }, uTime:{ value:0 }, uSquish:{ value:0 } };
+  gloopGeometry();
+  const root = new THREE.Group(), fades = [];
+  return finishGloop(L, u, root, fades);
+}
+function gloopGeometry() {
   if (!gloopGeo) {
     gloopGeo = new THREE.SphereGeometry(1, 72, 54);
     const p = gloopGeo.attributes.position;
@@ -306,7 +312,9 @@ function buildGloop(L) {
     }
     gloopGeo.computeVertexNormals();
   }
-  const root = new THREE.Group(), fades = [];
+  return gloopGeo;
+}
+function finishGloop(L, u, root, fades) {
   const body = new THREE.Mesh(gloopGeo, gloopMat(L, u)); root.add(body);
   // big mismatched googly eyes
   const eyeM = new THREE.MeshBasicMaterial({ color:'#ffffff', transparent:true }), pupM = new THREE.MeshBasicMaterial({ color:'#0b0f1c', transparent:true });
@@ -334,6 +342,48 @@ function buildGloop(L) {
   const aura = glowSprite(L.glow, 4.5, 0.4); aura.material.depthTest = true; aura.position.z = -0.6; aura.renderOrder = -1; root.add(aura);
   fades.push(eyeM, pupM, grin.material, tooth.material, dm);
   Object.assign(root.userData, { kind:'gloop', u, eyes, bubbles, drips, aura, fades, body });
+  return root;
+}
+
+/* ---------- Poo Poo Head: River's mean ghost, a grumpy brown swirl with a stink cloud ---------- */
+function buildPoo(L) {
+  const u = { uAlpha:{ value:1 }, uTime:{ value:0 }, uSquish:{ value:0 } };
+  gloopGeometry();
+  const root = new THREE.Group(), fades = [];
+  const mat = gloopMat(L, u);
+  const body = new THREE.Mesh(gloopGeo, mat); body.scale.set(1.05, 0.95, 1); root.add(body);
+  // the swirl on top: three coils getting smaller, then a curled tip
+  const swirl = new THREE.Group(); body.add(swirl);
+  [[0.62, 0.78, 0.2], [0.46, 1.08, 0.17], [0.3, 1.33, 0.14]].forEach(([r, y, t], i) => {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(r, t, 14, 40), mat); m.rotation.x = Math.PI / 2; m.rotation.z = i * 0.9; m.position.y = y; swirl.add(m);
+  });
+  const tipCurve = new THREE.CatmullRomCurve3([[0, 1.4, 0], [0.06, 1.56, 0.02], [0.14, 1.64, 0.06], [0.2, 1.6, 0.1]].map(v => new THREE.Vector3(...v)));
+  swirl.add(new THREE.Mesh(new THREE.TubeGeometry(tipCurve, 20, 0.08, 10), mat));
+  // furious eyes: white with glowing red pupils
+  const whiteM = new THREE.MeshBasicMaterial({ color:'#fff6e8', transparent:true }), pupM = new THREE.MeshBasicMaterial({ color:col(L.eye), transparent:true });
+  const eyes = [], brows = [];
+  for (const sd of [-1, 1]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), whiteM); e.scale.set(1, 0.7, 0.6); e.position.set(sd * 0.3, 0.32, 0.8); root.add(e);
+    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), pupM); pu.position.set(sd * 0.27, 0.3, 0.93); root.add(pu);
+    const gl = glowSprite(L.eye, 0.5, 0.8); gl.position.set(sd * 0.27, 0.3, 0.98); gl.renderOrder = 5; root.add(gl); eyes.push(gl);
+    // thick angry eyebrows sloping down to the middle
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.09, 0.08), new THREE.MeshBasicMaterial({ color:'#1a0d03', transparent:true }));
+    b.position.set(sd * 0.3, 0.52, 0.86); b.rotation.z = sd * 0.42; b.userData = { sd }; root.add(b); brows.push(b); fades.push(b.material);
+  }
+  // a mean frown full of jagged teeth
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.05, 8, 24, Math.PI), new THREE.MeshBasicMaterial({ color:'#140802', transparent:true }));
+  mouth.position.set(0, -0.12, 0.88); root.add(mouth);
+  const toothM = new THREE.MeshBasicMaterial({ color:'#fff3c4', transparent:true });
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI * (0.12 + i * 0.19), tt = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.09, 6), toothM);
+    tt.position.set(Math.cos(a) * 0.26, -0.12 + Math.sin(a) * 0.26 - 0.05, 0.9); tt.rotation.z = Math.PI; root.add(tt);
+  }
+  // the stink cloud: green puffs that rise around him
+  const stink = [];
+  for (let i = 0; i < 10; i++) { const p = glowSprite(L.glow, 0.6, 0.35); p.material.depthTest = true; p.userData.k = i / 10; p.userData.a = Math.random() * TAU; stink.push(p); root.add(p); }
+  const aura = glowSprite(L.glow, 5, 0.38); aura.material.depthTest = true; aura.position.z = -0.6; aura.renderOrder = -1; root.add(aura);
+  fades.push(whiteM, pupM, mouth.material, toothM);
+  Object.assign(root.userData, { kind:'poo', u, body, swirl, eyes, brows, stink, aura, fades, iconScale:0.85 });
   return root;
 }
 
@@ -431,7 +481,7 @@ function buildMallow(L) {
 
 function build(id) {
   const L = LOOKS[id] || LOOKS.banshee;
-  const g = L.kind === 'gloop' ? buildGloop(L) : L.kind === 'mallow' ? buildMallow(L) : buildHuman(id, L);
+  const g = L.kind === 'gloop' ? buildGloop(L) : L.kind === 'mallow' ? buildMallow(L) : L.kind === 'poo' ? buildPoo(L) : buildHuman(id, L);
   g.userData.fades.forEach(m => { m.userData.base = m.opacity ?? 1; });
   return g;
 }
@@ -485,6 +535,18 @@ function animate(obj, t, alpha, struggle, ph) {
       const m = d.pieces[d.detached++]; SCENE.attach(m);
       FLY.push({ m, t:0, p0:m.position.clone(), s0:m.scale.clone() }); EVENTS.push('pop');
     }
+  } else if (d.kind === 'poo') {
+    d.u.uSquish.value = struggle * 0.6;
+    const sq = Math.sin(t * 3 + ph) * (0.05 + struggle * 0.12);
+    d.body.scale.set(1.05 * (1 - sq * 0.6), 0.95 * (1 + sq), 1 - sq * 0.6);
+    d.swirl.rotation.y = Math.sin(t * 1.6 + ph) * 0.3 + struggle * t * 6;
+    d.brows.forEach(b => { b.position.y = 0.52 + Math.abs(Math.sin(t * 5 + ph)) * 0.03 - struggle * 0.04; b.rotation.z = b.userData.sd * (0.42 + struggle * 0.2); });
+    d.eyes.forEach(e => { const s = (0.45 + struggle * 0.35) * (0.85 + 0.15 * Math.sin(t * 15 + ph)); e.scale.set(s, s, 1); e.material.opacity = 0.85 * alpha; });
+    d.stink.forEach(p => {
+      const k = (p.userData.k + t * 0.18) % 1, a = p.userData.a + t * 0.6;
+      p.position.set(Math.cos(a) * (0.9 + k * 0.5), -0.6 + k * 2.6, Math.sin(a) * 0.5);
+      const s = 0.5 + k * 0.9; p.scale.set(s, s, 1); p.material.opacity = 0.35 * Math.sin(k * Math.PI) * alpha;
+    });
   } else {
     d.u.uSquish.value = struggle;
     const sq = Math.sin(t * 4 + ph) * (0.07 + struggle * 0.12);

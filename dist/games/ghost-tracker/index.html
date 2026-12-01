@@ -259,6 +259,7 @@ const TYPES = [
   { id:'warden',  name:'Grave Warden',      style:'ghoul',   skin:'#eadcc0', shade:'#6b5a40', robe:'#c98a2a', glow:'#ffad42', eye:'#fff0a0', hold:1.8, w:18 },
   { id:'gloop',   name:'Bloop',             style:'gloop',   skin:'#7fd3ff', shade:'#0c3f7a', robe:'#3db8ff', glow:'#3db8ff', eye:'#ffffff', hold:1.4, w:16, silly:true },
   { id:'wraith',  name:'Shadow Wraith',     style:'wraith',  skin:'#9aa8b6', shade:'#333a44', robe:'#2c3550', glow:'#8fe3ff', eye:'#bff6ff', hold:2.0, w:16 },
+  { id:'poohead', name:'Poo Poo Head',      style:'poo',     skin:'#9a6a35', shade:'#2e1a08', robe:'#6b8f1a', glow:'#8cff3a', eye:'#ff2a14', hold:2.4, w:9, mean:true },
   { id:'mallow',  name:"River's Marshmallow Man", style:'mallow', skin:'#f3efec', shade:'#8e22a6', robe:'#b44dff', glow:'#b44dff', eye:'#ff4df0', hold:5, w:0, boss:true },
   { id:'lich',    name:'Storm Lich',        style:'lich',    skin:'#dbe7ff', shade:'#4a5d8f', robe:'#3d5bff', glow:'#6f9bff', eye:'#ff3030', hold:2.6, w:6, crown:true }
 ];
@@ -314,6 +315,15 @@ function spooky() { // a low moan that rises into a wail
   f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 3;
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.12, t + 0.3); g.gain.linearRampToValueAtTime(0.0001, t + 1.9);
   o.connect(f); f.connect(g); g.connect(master); o.start(t); l.start(t); o.stop(t + 2); l.stop(t + 2);
+}
+function raspberry() { // Poo Poo Head blows a rude, angry raspberry
+  if (!ac || !soundOn) return;
+  const t = ac.currentTime, o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain(), f = ac.createBiquadFilter();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t); o.frequency.linearRampToValueAtTime(70, t + 0.9);
+  l.type = 'square'; l.frequency.value = 28; lg.gain.value = 30; l.connect(lg); lg.connect(o.frequency);
+  f.type = 'lowpass'; f.frequency.value = 900;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.05); g.gain.linearRampToValueAtTime(0.0001, t + 1);
+  o.connect(f); f.connect(g); g.connect(master); o.start(t); l.start(t); o.stop(t + 1.05); l.stop(t + 1.05);
 }
 function bloop() { tone(220, 0.18, 'sine', 0.12, 640); tone(330, 0.2, 'sine', 0.1, 900, 0.22); tone(180, 0.25, 'triangle', 0.08, 120, 0.45); }
 // each ghost moans from where it is in the room (HRTF, best with headphones)
@@ -463,13 +473,14 @@ function spawn(force) {
     sx: 0, sy: 0, vis: false, flick: 0
   });
   if (type.boss) { const g = ghosts[ghosts.length - 1]; g.size = 2.4; g.dist = 6.5; g.pitch = rnd(1, 6) * D2R; g.life = 1e9; g.yaw = camYaw() + rnd(-50, 50) * D2R; bossArrives(); }
-  type.silly ? bloop() : spooky();
+  type.silly ? bloop() : type.mean ? raspberry() : spooky();
   ghostVoice(ghosts[ghosts.length - 1]);
 }
 
 function drawGhost(c, g, t, s, opts = {}) {
   if (g.type.style === 'gloop') return drawBloop2D(c, g, t, s, opts);
   if (g.type.style === 'mallow') return drawMallow2D(c, g, t, s, opts);
+  if (g.type.style === 'poo') return drawPoo2D(c, g, t, s, opts);
   const T = g.type, ph = g.ph, st = opts.scared || 0, look = opts.look || [0, 0];
   const fl = 0.85 + 0.15 * Math.sin(t * 13 + ph) * Math.sin(t * 7.3 + ph);
   const jaw = 0.18 + 0.4 * Math.max(0, Math.sin(t * 1.7 + ph)) ** 2 + st * 0.45;
@@ -676,6 +687,35 @@ function drawMallow2D(c, g, t, s, opts) {
   c.strokeStyle = '#7d1592'; c.lineWidth = 0.12; c.lineCap = 'round'; c.beginPath(); c.arc(0, -0.38, 0.28, 0.2 * Math.PI, 0.8 * Math.PI); c.stroke();
   c.restore();
 }
+function drawPoo2D(c, g, t, s, opts) {
+  const T = g.type, sq = Math.sin(t * 3 + g.ph) * 0.05, st = opts.scared || 0;
+  c.save(); c.scale(s * (1 - sq * 0.6), s * (1 + sq));
+  // stink puffs
+  c.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 6; k++) { const cyc = (t * 0.18 + k / 6) % 1, a = k * 1.9 + t * 0.6; c.fillStyle = rgba(T.glow, 0.22 * Math.sin(cyc * Math.PI)); c.beginPath(); c.arc(Math.cos(a) * (0.9 + cyc * 0.4), 0.6 - cyc * 2.4, 0.2 + cyc * 0.3, 0, TAU); c.fill(); }
+  c.globalCompositeOperation = 'source-over';
+  const gr = c.createRadialGradient(-0.3, -0.4, 0.1, 0, 0, 1.4);
+  gr.addColorStop(0, '#c99456'); gr.addColorStop(0.55, rgba(T.skin, 0.9)); gr.addColorStop(1, rgba(T.shade, 0.75));
+  c.fillStyle = gr;
+  // body and tail
+  c.beginPath(); c.moveTo(-0.9, -0.2); c.bezierCurveTo(-0.95, 0.6, -0.4, 0.8, -0.3, 0.9);
+  c.quadraticCurveTo(0.1 + Math.sin(t * 3) * 0.2, 1.5, 0.4 + Math.sin(t * 3) * 0.2, 1.7); c.quadraticCurveTo(0, 1.2, 0.35, 0.85);
+  c.bezierCurveTo(0.6, 0.7, 0.95, 0.5, 0.9, -0.2); c.closePath(); c.fill();
+  // the swirl, three coils and a tip
+  [[0, -0.3, 0.95, 0.42], [0, -0.75, 0.72, 0.34], [0, -1.12, 0.48, 0.28]].forEach(([x, y, rx, ry]) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); c.strokeStyle = rgba(T.shade, 0.5); c.lineWidth = 0.04; c.stroke(); });
+  c.beginPath(); c.moveTo(-0.08, -1.35); c.quadraticCurveTo(0.05, -1.65, 0.22, -1.55); c.lineWidth = 0.14; c.strokeStyle = T.skin; c.lineCap = 'round'; c.stroke();
+  // angry eyes and brows
+  for (const sd of [-1, 1]) {
+    c.fillStyle = '#fff6e8'; c.beginPath(); c.ellipse(sd * 0.3, -0.3, 0.2, 0.14, 0, 0, TAU); c.fill();
+    c.fillStyle = T.eye; c.shadowColor = T.eye; c.shadowBlur = 12; c.beginPath(); c.arc(sd * 0.26, -0.28, 0.08 + st * 0.03, 0, TAU); c.fill(); c.shadowBlur = 0;
+    c.strokeStyle = '#1a0d03'; c.lineWidth = 0.09; c.beginPath(); c.moveTo(sd * 0.52, -0.6); c.lineTo(sd * 0.1, -0.44 + st * 0.04); c.stroke();
+  }
+  // frown with jagged teeth
+  c.fillStyle = '#140802'; c.beginPath(); c.arc(0, 0.12, 0.26, Math.PI, 0); c.lineTo(0.26, 0.16); c.lineTo(-0.26, 0.16); c.closePath(); c.fill();
+  c.fillStyle = '#fff3c4';
+  for (let i = 0; i < 5; i++) { const x = -0.2 + i * 0.1; c.beginPath(); c.moveTo(x - 0.035, 0.16); c.lineTo(x + 0.035, 0.16); c.lineTo(x, 0.05); c.closePath(); c.fill(); }
+  c.restore();
+}
 function drawBloop2D(c, g, t, s, opts) {
   const T = g.type, sq = Math.sin(t * 4 + g.ph) * 0.07;
   c.save(); c.scale(s * (1 - sq * 0.6), s * (1 + sq));
@@ -848,12 +888,21 @@ function hit(g) { // the ghost reaches the camera, passes through and reappears 
   if (g.type.silly) {
     for (let i = 0; i < 9; i++) splats.push({ x: rnd(0.08, 0.92) * W, y: rnd(0.08, 0.7) * H, r: rnd(14, 38), drip: 0, vy: rnd(6, 22), life: rnd(3.5, 5) });
     giggle(); buzz([30, 30, 30]); bannerT = 0; $('hint').textContent = 'SLIMED BY BLOOP!'; hintHold = 2.5; shakeAmt = 0.4;
+  } else if (g.type.mean) {
+    for (let i = 0; i < 8; i++) splats.push({ x: rnd(0.05, 0.95) * W, y: rnd(0.05, 0.85) * H, r: rnd(40, 90), drip: 0, vy: 0, life: rnd(3, 4.5), stink: true });
+    raspberry(); buzz([80, 40, 80]); bannerT = 0; $('hint').textContent = 'STINK ATTACK!'; hintHold = 2.5; shakeAmt = 0.7; flashAmt = 0.2;
   } else { shakeAmt = 1; caBurst = 0.03; flashAmt = 0.45; buzz([60, 40, 140]); $('hint').textContent = 'WHOA!'; hintHold = 1.5; }
-  g.yaw += (Math.random() < 0.5 ? 1 : -1) * rnd(120, 200) * D2R; g.tyaw = g.yaw; g.age = 0; g.lungeT = rnd(14, 26); g.prog = 0; g.state = 'live';
+  g.yaw += (Math.random() < 0.5 ? 1 : -1) * rnd(120, 200) * D2R; g.tyaw = g.yaw; g.age = 0; g.lungeT = g.type.mean ? rnd(8, 14) : rnd(14, 26); g.prog = 0; g.state = 'live';
 }
 function drawSplats(c, dt) {
   for (const b of splats) {
     b.life -= dt; b.drip += b.vy * dt;
+    if (b.stink) { // a green fog cloud instead of slime
+      c.save(); c.globalAlpha = clamp(b.life / 1.5, 0, 1) * 0.55;
+      const sg = c.createRadialGradient(b.x, b.y, 1, b.x, b.y, b.r * 1.6);
+      sg.addColorStop(0, 'rgba(170,255,80,.9)'); sg.addColorStop(0.5, 'rgba(110,170,30,.55)'); sg.addColorStop(1, 'rgba(80,110,20,0)');
+      c.fillStyle = sg; c.beginPath(); c.arc(b.x, b.y - (4.5 - b.life) * 8, b.r * 1.6, 0, TAU); c.fill(); c.restore(); continue;
+    }
     c.save(); c.globalAlpha = clamp(b.life, 0, 1) * 0.9;
     const gr = c.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, 1, b.x, b.y, b.r * 1.2);
     if (b.mallow) { gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.6, '#f1ece8'); gr.addColorStop(1, 'rgba(200,190,185,.9)'); }
@@ -875,7 +924,7 @@ function captured(g) {
   save.sinceBoss = g.type.boss ? 0 : (save.sinceBoss || 0) + 1; if (save.sinceBoss >= 4) { bossDue = true; save.sinceBoss = 0; nextSpawn = Math.min(nextSpawn, 3); }
   store(); showCount();
   $('bannerTitle').textContent = g.type.boss ? 'DEFEATED!' : 'CAPTURED!';
-  $('bannerName').textContent = g.type.name + (g.type.crown ? '  ★ RARE ★' : '') + (g.type.boss ? '  ★ BOSS ★' : '') + '  +1';
+  $('bannerName').textContent = g.type.name + (g.type.crown ? '  ★ RARE ★' : '') + (g.type.mean ? '  ★ MEAN ★' : '') + (g.type.boss ? '  ★ BOSS ★' : '') + '  +1';
   banner.classList.add('show'); bannerT = 2.2; $('hint').textContent = 'GHOST CAPTURED!';
   for (let i = 0; i < 40; i++) { const an = rnd(0, TAU), sp = rnd(80, 260); parts.push({ x: W / 2, y: H - 8, vx: Math.cos(an) * sp, vy: -Math.abs(Math.sin(an)) * sp, life: 1, col: i % 3 ? g.type.glow : '#fff', kind: 'spark' }); }
   T0 = world ? 0 : 0.35; flashAmt = 0.55; caBurst = 0.02;
@@ -971,7 +1020,7 @@ function frame(now) {
         // now and then a ghost rushes the camera (Bloop slimes the lens instead)
         if (g.type.boss) { g.stepT = (g.stepT ?? 0.9) - dt; if (g.stepT <= 0) { g.stepT = target === g ? 0.5 : 0.95; stomp(0.06); if (g.vis) shakeAmt = Math.max(shakeAmt, 0.12); } }
         if (g.type.boss && g.vis && target !== g && g.age > 4) { g.lungeT = (g.lungeT ?? rnd(6, 10)) - dt; if (g.lungeT <= 0) { g.lungeT = rnd(9, 15); mallowAttack(); } }
-        else if (g.vis && target !== g && g.age > 3) { g.lungeT = (g.lungeT ?? rnd(7, 15)) - dt; if (g.lungeT <= 0) { g.state = 'lunge'; g.lt = 0; if (!g.type.silly) scream(); else tone(300, 0.6, 'sine', 0.12, 1200); } }
+        else if (g.vis && target !== g && g.age > 3) { g.lungeT = (g.lungeT ?? (g.type.mean ? rnd(4, 8) : rnd(7, 15))) - dt; if (g.lungeT <= 0) { g.state = 'lunge'; g.lt = 0; if (g.type.mean) raspberry(); else if (!g.type.silly) scream(); else tone(300, 0.6, 'sine', 0.12, 1200); } }
         if (g.vis && Math.random() < 0.25) parts.push({ x: g.sx + rnd(-g.rad, g.rad) * 0.6, y: g.sy + g.rad * 1.4, vx: rnd(-10, 10), vy: rnd(10, 30), life: 1, col: g.type.glow, kind: 'spark' });
       } else if (g.state === 'lunge') {
         g.lt += dt;
