@@ -110,11 +110,12 @@ export default {
         if (unlisted[3] === '/api') { if (page.api) return page.api(request, env, url); }
         else if (unlisted[3]) { if (page.live) return page.live(request, env, url, ctx); }
         else if (!unlisted[4]) return Response.redirect(new URL(url.pathname + '/' + url.search, url), 301); // the page asks for "live" beside itself, which needs the closing slash
-        else return new Response(request.method === 'HEAD' ? null : page.html, { headers: {
+        // pages with a Google map get the browser key written in (the lobby display): limited to the Maps JavaScript API and to r3ai.dev
+        else return new Response(request.method === 'HEAD' ? null : page.html.replace('"__MAPS_KEY__"', () => JSON.stringify(env.GOOGLE_MAPS_BROWSER_KEY || '')), { headers: {
           'content-type': 'text/html; charset=utf-8',
           'x-robots-tag': 'noindex, nofollow, noarchive', // keep it out of search engines
           'cache-control': 'private, no-cache',
-          'referrer-policy': 'strict-origin-when-cross-origin', // the map tile servers see r3ai.dev, never the link
+          'referrer-policy': 'strict-origin-when-cross-origin', // Google sees r3ai.dev, never the link
         } });
       }
     } // a wrong key falls through to the ordinary "page not found"

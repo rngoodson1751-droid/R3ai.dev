@@ -6,8 +6,6 @@
 <meta name="theme-color" content="#0d1526"/>
 <title>LC Transit Bus Tracker</title>
 <link rel="icon" href="/favicon.svg"/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 /* Screens wider than 1080p (a 4K lobby TV) keep the same proportions. --ts is the rider's text size choice. */
@@ -59,9 +57,14 @@ body.lobbymode .alert .x{display:none}
 #map{flex:1;min-width:0;background:#dfe7ea}
 /* Plan in Google Maps: a small square button under the stops-near-you button, in the same white. Phones and tablets
    only: gone on a wide screen worked with a mouse (the same 1100px line the detour notice uses). */
-.leaflet-bar a.plan{display:flex;align-items:center;justify-content:center}
-.leaflet-bar a.plan svg{width:18px;height:18px}
-@media (min-width:1101px) and (min-height:521px) and (hover:hover) and (pointer:fine){.leaflet-bar.plan-bar{display:none}}
+.gbar{margin:10px;background:#fff;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.4);overflow:hidden}
+.gbar a{display:flex;align-items:center;justify-content:center;width:40px;height:40px;color:#111;text-decoration:none;font:700 20px Arial,sans-serif;cursor:pointer}
+.gbar a+a{border-top:1px solid #ccc}
+.gbar a.plan svg{width:20px;height:20px}
+@media (min-width:1101px) and (min-height:521px) and (hover:hover) and (pointer:fine){.gbar a.plan{display:none}}
+.mk{position:absolute;transform:translate(-50%,-50%)}.mk.click{cursor:pointer}
+.map-msg{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:1.5rem;color:#24324a;font-size:.95rem;line-height:1.45}
+.map-msg b{display:block;font-size:1.05rem;margin-bottom:.3rem}.map-msg code{display:inline-block;margin-top:.5rem;background:#fff;border:1px solid #b8c4d6;border-radius:4px;padding:.1rem .4rem}
 .sidebar{width:19.375rem;flex-shrink:0;background:#0d1526;border-left:2px solid #1e3a6e;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:10px;z-index:1000}
 .sidebar-title{font-size:.7rem;letter-spacing:3px;text-transform:uppercase;color:#7f9dbd;text-align:center;padding-bottom:8px;border-bottom:1px solid #1e3a6e}
 #cards{display:grid;gap:10px}
@@ -113,10 +116,13 @@ body.lobbymode .alert .x{display:none}
 @keyframes tk{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
 .toast{position:fixed;left:50%;bottom:3.2rem;transform:translateX(-50%);background:#111c35;border:1px solid #7ec8f5;border-radius:10px;padding:.6rem 1rem;font-size:.9rem;z-index:2000;max-width:90vw;text-align:center}
 /* map pieces */
-.leaflet-popup-content-wrapper{background:#111c35;color:#fff;border:1px solid #1e3a6e;border-radius:8px}
-.leaflet-popup-tip{background:#111c35}
-.leaflet-popup-content{margin:.65rem .75rem;font-size:.875rem;line-height:1.35;min-width:11.5rem}
-.leaflet-container a.leaflet-popup-close-button{color:#9fb6d6}
+/* Google's pop-up (InfoWindow) in the tracker's navy */
+.gm-style .gm-style-iw-c{background:#111c35;color:#fff;border:1px solid #1e3a6e;border-radius:8px;padding:0!important;box-shadow:0 3px 14px rgba(0,0,0,.45)}
+.gm-style .gm-style-iw-d{overflow:auto!important;padding:0 .75rem .65rem;color:#fff}
+.gm-style .gm-style-iw-chr{height:26px}
+.gm-style .gm-style-iw-tc::after{background:#111c35}
+.gm-style .gm-ui-hover-effect>span{background-color:#9fb6d6!important}
+.gm-style .gm-style-iw-d .pp{font-size:.875rem;line-height:1.35;min-width:11.5rem;font-family:inherit}
 .pp h3{font-size:.95rem;margin-bottom:2px}.pp .sub{color:#9fb6d6;font-size:.75rem;margin-bottom:6px}
 .pp ul{list-style:none}.pp li{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #1e3a6e}
 .pp .rb,.near .rb{width:1.4rem;height:1.4rem;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:.75rem;flex-shrink:0;vertical-align:middle}
@@ -131,7 +137,6 @@ body.lobbymode .alert .x{display:none}
 .bus.dim{opacity:.2}
 .arw{pointer-events:none}
 .me{width:16px;height:16px;border-radius:50%;background:#2e9afe;border:3px solid #fff;box-shadow:0 0 0 2px #2e9afe,0 1px 6px rgba(0,0,0,.5)}
-.leaflet-bar a.locate{font-size:18px;font-weight:700}
 body.lobbymode .tools{display:none}
 [hidden]{display:none!important}
 noscript{display:block;padding:1rem;background:#5a3d00}
@@ -356,51 +361,99 @@ const delayText = d => d == null ? '' : d >= LATE ? t('late', Math.round(d / 60)
 const delayClass = d => d == null ? 'mute' : d >= 600 ? 'vlate' : d >= LATE ? 'late' : d <= EARLY ? 'early' : 'ok';
 const etaClass = s => s <= 60 ? 'en' : s <= 300 ? 'es' : s <= 900 ? 'eo' : 'ef';
 
-// ---------- map ----------
+// ---------- map (Google Maps) ----------
+// The page is usable before Google's script arrives (and if it never does): the cards, countdowns and lobby panel
+// do not need the map. Everything that draws on the map waits for mapReady(). The key is the Worker setting
+// GOOGLE_MAPS_BROWSER_KEY, limited to the Maps JavaScript API and the website https://r3ai.dev/*.
+const MAPS_KEY = "__MAPS_KEY__";
 const smallScreen = () => window.matchMedia('(max-width:900px),(max-height:520px)').matches;
-// Small screens may sit between zoom levels so the whole route network fits; big screens keep whole levels, which look sharpest.
-const map = L.map('map', { zoomControl: !LOBBY, zoomSnap: smallScreen() ? .25 : 1 }).setView([NET.routes[0].shape[0][0], NET.routes[0].shape[0][1]], 13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
-const lines = {}, arrows = {}, stopMarks = {}, routeBounds = L.latLngBounds([]);
+let map = null, G = null, HtmlMarker = null, info = null;
+const lines = {}, stopMarks = {}, shapeBox = pts => pts.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [90, 180, -90, -180]);
+const routeBox = shapeBox(NET.routes.flatMap(r => r.shape)), boxOf = {};
+for (const r of NET.routes) boxOf[r.id] = shapeBox(r.shape);
+for (const id in NET.stops) if (STOP_ROUTES[id]) stopMarks[id] = null;   // filled with markers once the map is up
 let selected = null, fittedSize = null, openStop = null, openBus = null;
-for (const r of NET.routes) {
-  lines[r.id] = L.polyline(r.shape.map(p => [p[0], p[1]]), { color: r.color, weight: 5, opacity: .85 }).addTo(map);
-  lines[r.id].on('click', () => select(selected === r.id ? null : r.id));
-  routeBounds.extend(lines[r.id].getBounds());
-  // direction arrows every 700 m, so a rider can tell which way the loop runs
-  arrows[r.id] = L.layerGroup();
-  for (let d = 350; d < r.length; d += 700) {
-    const p = pointAt(r, d);
-    L.marker([p[0], p[1]], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'arw', iconSize: [14, 14], iconAnchor: [7, 7], html: `<svg viewBox="0 0 14 14" width="14" height="14" style="transform:rotate(${p[2].toFixed(0)}deg)"><path d="M7 1.5 12 12 7 9.2 2 12Z" fill="#fff" stroke="${r.color}" stroke-width="1.6" stroke-linejoin="round"/></svg>` }) }).addTo(arrows[r.id]);
+let touched = false; // once the rider has moved the map themselves, only a real change of screen shape re-centres it
+const inBox = (b, p, pad = 0) => { const dy = (b[2] - b[0]) * pad, dx = (b[3] - b[1]) * pad; return p[0] >= b[0] - dy && p[0] <= b[2] + dy && p[1] >= b[1] - dx && p[1] <= b[3] + dx; };
+const latLngBounds = b => new G.LatLngBounds({ lat: b[0], lng: b[1] }, { lat: b[2], lng: b[3] });
+
+function mapReady() {
+  G = google.maps;
+  // A small HTML marker on the map, for buses and "you are here"
+  HtmlMarker = class extends G.OverlayView {
+    constructor(pos, html, z, onClick, title) { super(); this.pos = pos; this.el = document.createElement('div'); this.el.className = 'mk' + (onClick ? ' click' : ''); this.el.style.zIndex = z || 1; this.el.innerHTML = html; if (title) this.el.title = title;
+      if (onClick) this.el.addEventListener('click', e => { e.stopPropagation(); onClick(); }); this.click = !!onClick; }
+    onAdd() { this.getPanes()[this.click ? 'overlayMouseTarget' : 'overlayLayer'].appendChild(this.el); if (this.click) G.OverlayView.preventMapHitsAndGesturesFrom(this.el); }
+    draw() { const p = this.getProjection()?.fromLatLngToDivPixel(new G.LatLng(this.pos[0], this.pos[1])); if (p) { this.el.style.left = p.x + 'px'; this.el.style.top = p.y + 'px'; } }
+    onRemove() { this.el.remove(); }
+    moveTo(pos) { this.pos = pos; this.draw(); }
+    update(html) { if (this.el.innerHTML !== html) this.el.innerHTML = html; }
+  };
+  map = new G.Map($('map'), {
+    center: { lat: NET.routes[0].shape[0][0], lng: NET.routes[0].shape[0][1] }, zoom: 13, clickableIcons: false,
+    disableDefaultUI: true, zoomControl: !LOBBY, gestureHandling: 'greedy', keyboardShortcuts: false, backgroundColor: '#dfe7ea',
+    // turned down so the five route colours stand out; businesses and Google's own transit lines hidden
+    styles: [{ stylers: [{ saturation: -40 }] }, { featureType: 'poi.business', stylers: [{ visibility: 'off' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }],
+  });
+  info = new G.InfoWindow({ maxWidth: 300 });
+  info.addListener('closeclick', () => { openStop = null; openBus = null; });
+  for (const r of NET.routes) {
+    lines[r.id] = new G.Polyline({ map, path: r.shape.map(p => ({ lat: p[0], lng: p[1] })), strokeColor: r.color, strokeWeight: 5, strokeOpacity: .85, zIndex: 2 });
+    lines[r.id].addListener('click', () => select(selected === r.id ? null : r.id));
+  }
+  const dot = { path: G.SymbolPath.CIRCLE, scale: smallScreen() ? 4 : 4.5, fillColor: '#1e3a6e', fillOpacity: .95, strokeColor: '#fff', strokeWeight: 1.5 };
+  for (const id in stopMarks) {
+    const [name, lat, lon] = NET.stops[id];
+    stopMarks[id] = new G.Marker({ map, position: { lat, lng: lon }, icon: dot, title: name, zIndex: 5, optimized: true });
+    stopMarks[id].addListener('click', () => showStop(id));
+  }
+  if (mapTools) map.controls[G.ControlPosition.LEFT_TOP].push(mapTools);
+  map.addListener('zoom_changed', showArrows);
+  map.addListener('dragstart', () => { touched = true; });
+  styleSelection(); fit(); placeBuses(); if (me) showMe();
+}
+// When Google refuses to draw the map it only says why in the browser console; the cards keep working either way.
+function mapError(code) { $('map').innerHTML = `<div class="map-msg"><div><b>The map could not load</b>The bus times are still live.<br><code>${esc(code)}</code></div></div>`; }
+window.gm_authFailure = () => mapError('Google refused the map key');
+// direction arrows along the lines, so a rider can tell which way the loop runs: one route when chosen, all when zoomed in
+function showArrows() {
+  if (!map) return;
+  for (const r of NET.routes) {
+    const want = selected ? r.id === selected : map.getZoom() >= 14;
+    lines[r.id].setOptions({ icons: want ? [{ icon: { path: G.SymbolPath.FORWARD_CLOSED_ARROW, scale: 2.4, fillColor: '#fff', fillOpacity: 1, strokeColor: r.color, strokeWeight: 1.6 }, offset: '60px', repeat: '160px' }] : [] });
   }
 }
-for (const id in NET.stops) {
-  if (!STOP_ROUTES[id]) continue;
-  const [name, lat, lon] = NET.stops[id];
-  stopMarks[id] = L.circleMarker([lat, lon], { radius: smallScreen() ? 4 : 4.5, color: '#fff', weight: 1.5, fillColor: '#1e3a6e', fillOpacity: .95, bubblingMouseEvents: false }).addTo(map).on('click', () => showStop(id));
+function fit(box) {
+  if (!map) return;
+  map.fitBounds(latLngBounds(box || (selected ? boxOf[selected] : routeBox)), 14);
+  fittedSize = { x: $('map').offsetWidth, y: $('map').offsetHeight };
 }
-function showArrows() { for (const id in arrows) { const want = selected ? id === selected : map.getZoom() >= 14; if (want && !map.hasLayer(arrows[id])) arrows[id].addTo(map); if (!want && map.hasLayer(arrows[id])) map.removeLayer(arrows[id]); } }
-map.on('zoomend', showArrows);
-function fit(bounds) { map.options.zoomSnap = smallScreen() ? .25 : 1; map.invalidateSize(); map.fitBounds(bounds || (selected ? lines[selected].getBounds() : routeBounds), { padding: [14, 14] }); fittedSize = map.getSize(); }
 // Re-centre when the map area changes: a phone turned on its side, or an alert banner arriving on a screen nobody has touched.
 let fitTimer = null;
-function mapResized() { clearTimeout(fitTimer); fitTimer = setTimeout(() => { map.invalidateSize(); const s = map.getSize(); if (!fittedSize || Math.abs(s.x - fittedSize.x) > 100 || Math.abs(s.y - fittedSize.y) > (touched ? 100 : 30)) fit(); }, 250); }
+function mapResized() { clearTimeout(fitTimer); fitTimer = setTimeout(() => { const s = { x: $('map').offsetWidth, y: $('map').offsetHeight }; if (!fittedSize || Math.abs(s.x - fittedSize.x) > 100 || Math.abs(s.y - fittedSize.y) > (touched ? 100 : 30)) fit(); }, 250); }
 if ('ResizeObserver' in window) new ResizeObserver(mapResized).observe($('map')); else window.addEventListener('resize', mapResized);
-map.on('popupclose', () => { openStop = null; openBus = null; });
-let touched = false; // once the rider has moved the map themselves, only a real change of screen shape re-centres it
-map.on('dragstart', () => { touched = true; });
 
 // Tap a route (its card or its line) to show only that route.
+function styleSelection() {
+  if (!map) return;
+  for (const r of NET.routes) {
+    const on = !selected || r.id === selected;
+    lines[r.id].setOptions({ strokeOpacity: on ? .9 : .12, strokeWeight: selected && on ? 6 : 5, zIndex: selected && on ? 3 : 2 });
+  }
+  for (const s in stopMarks) stopMarks[s].setOpacity(!selected || STOP_ROUTES[s].has(selected) ? 1 : .1);
+  showArrows();
+}
 function select(id) {
   selected = id;
-  for (const r of NET.routes) {
-    const on = !id || r.id === id;
-    lines[r.id].setStyle({ opacity: on ? .9 : .12, weight: id && on ? 6 : 5 });
-    if (on && id) lines[r.id].bringToFront();
-  }
-  for (const s in stopMarks) { const on = !id || STOP_ROUTES[s].has(id); stopMarks[s].setStyle({ opacity: on ? 1 : .1, fillOpacity: on ? .95 : .08 }); }
-  showArrows(); fit(); render();
+  styleSelection(); fit(); render();
 }
+if (MAPS_KEY) {
+  window.lctMapReady = mapReady;
+  const sc = document.createElement('script');
+  sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(MAPS_KEY) + '&v=weekly&loading=async&callback=lctMapReady';
+  sc.async = true; sc.onerror = () => mapError('This screen could not reach Google Maps');
+  document.head.appendChild(sc);
+} else mapError('No Google map key is set (GOOGLE_MAPS_BROWSER_KEY)');
 
 // ---------- buses on the map ----------
 const buses = {}; let raf = 0;
@@ -408,17 +461,18 @@ const reduced = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
 function busIcon(v) {
   const r = v.route && ROUTES[v.route], dim = selected && v.route !== selected;
   const html = `<div class="bus${dim ? ' dim' : ''}" style="--c:${r ? r.color : '#6b778c'};--t:${r ? r.text : '#fff'};--h:${v.h == null ? 0 : Math.round(v.h)}deg">${v.h == null || !(v.s > 1) ? '' : '<i></i>'}<b>${r ? esc(r.id) : '?'}</b><span>${esc(busNo(v.id))}</span></div>`;
-  return { html, icon: L.divIcon({ html, className: '', iconSize: [36, 36], iconAnchor: [18, 18], popupAnchor: [0, -22] }) };
+  return { html };
 }
 function placeBuses() {
+  if (!map) return;
   const seen = new Set();
   for (const v of DATA ? DATA.vehicles : []) {
     seen.add(v.id);
     let b = buses[v.id];
     const to = { lat: v.lat, lon: v.lon, d: v.state === 'detour' ? null : v.d, route: v.route }, ic = busIcon(v); // a detouring bus is drawn where it really is, not on the line
-    if (!b) { b = buses[v.id] = { cur: to, marker: L.marker([v.lat, v.lon], { icon: ic.icon, zIndexOffset: 1000, keyboard: false }).addTo(map).on('click', () => showBus(v.id)), html: ic.html, changed: performance.now() }; }
+    if (!b) { const id = v.id; b = buses[id] = { cur: to, marker: new HtmlMarker([v.lat, v.lon], ic.html, 1000, () => showBus(id)), html: ic.html, changed: performance.now() }; b.marker.setMap(map); }
     else {
-      if (b.html !== ic.html) { b.marker.setIcon(ic.icon); b.html = ic.html; }
+      if (b.html !== ic.html) { b.marker.update(ic.html); b.html = ic.html; }
       if (Math.abs(to.lat - b.cur.lat) + Math.abs(to.lon - b.cur.lon) > 1e-6 && !(b.to && b.to.lat === to.lat && b.to.lon === to.lon)) {
         // glide to the new position over about the time since the last one, so the bus moves steadily instead of jumping
         const nowP = performance.now(); b.from = { ...b.cur }; b.to = to; b.t0 = nowP; b.dur = reduced ? 0 : Math.max(8e3, Math.min(30e3, nowP - b.changed)); b.changed = nowP;
@@ -426,7 +480,7 @@ function placeBuses() {
     }
     b.v = v;
   }
-  for (const id in buses) if (!seen.has(id)) { map.removeLayer(buses[id].marker); delete buses[id]; }
+  for (const id in buses) if (!seen.has(id)) { buses[id].marker.setMap(null); if (openBus === id) { info.close(); openBus = null; } delete buses[id]; }
   if (!raf) raf = requestAnimationFrame(glide);
 }
 function glide(nowP) {
@@ -441,7 +495,7 @@ function glide(nowP) {
     if (r && fwd < 2500) { d = (a.d + fwd * f) % r.length; [lat, lon] = pointAt(r, d); } // along the route's line, round the corners
     else { lat = a.lat + (z.lat - a.lat) * f; lon = a.lon + (z.lon - a.lon) * f; }
     b.cur = { lat, lon, d, route: z.route };
-    b.marker.setLatLng([lat, lon]);
+    b.marker.moveTo([lat, lon]);
     if (f >= 1) { b.cur = { ...z }; b.to = null; } else busy = true;
   }
   raf = busy ? requestAnimationFrame(glide) : 0;
@@ -454,7 +508,7 @@ function stopHtml(id) {
   return `<div class="pp"><h3>${esc(NET.stops[id][0])}</h3><div class="sub">${t('stopNo', esc(id))} · ${t('nextBuses')}</div><ul>` + (list.length ? list.map(a =>
     `<li>${badge(a.r)}<span class="nm">${esc(a.r.short)}</span><span class="tm">${etaText(a.sec)}</span><span class="tg ${a.live ? (a.delay >= LATE ? 'lt' : 'lv') : ''}">${a.live ? (a.delay >= LATE || a.delay <= EARLY ? delayText(a.delay) : t('liveTag')) : t('schedTag')}</span></li>`).join('') : `<li>${t('noMore')}</li>`) + '</ul></div>';
 }
-function showStop(id) { openStop = id; openBus = null; L.popup({ maxWidth: 300, autoPanPaddingTopLeft: [LOBBY ? 16 : 58, 12], autoPanPaddingBottomRight: [12, 12] }).setLatLng(NET.stops[id].slice(1)).setContent(stopHtml(id)).openOn(map); }
+function showStop(id) { if (!map) return; openStop = id; openBus = null; info.setOptions({ pixelOffset: new G.Size(0, -4) }); info.setContent(stopHtml(id)); info.setPosition({ lat: NET.stops[id][1], lng: NET.stops[id][2] }); info.open({ map }); }
 function busHtml(v) {
   const r = v.route && ROUTES[v.route], st = r && routeStatus(r);
   const age = v.age < 90 ? t('secs', v.age) : t('mins', Math.round(v.age / 60));
@@ -466,7 +520,7 @@ function busHtml(v) {
   if (r && (r.wheelchair || r.bikes)) h += `<p>${[r.wheelchair && '&#9855; ' + t('wheel'), r.bikes && '&#128690; ' + t('bike')].filter(Boolean).join('<br>')}</p>`;
   return h + '</div>';
 }
-function showBus(id) { const b = buses[id]; if (!b) return; openBus = id; openStop = null; b.marker.unbindPopup().bindPopup(busHtml(b.v), { maxWidth: 300, autoPanPaddingTopLeft: [LOBBY ? 16 : 58, 12], autoPanPaddingBottomRight: [12, 12] }).openPopup(); }
+function showBus(id) { const b = buses[id]; if (!b || !map) return; openBus = id; openStop = null; info.setOptions({ pixelOffset: new G.Size(0, -20) }); info.setContent(busHtml(b.v)); info.setPosition({ lat: b.cur.lat, lng: b.cur.lon }); info.open({ map }); }
 
 // ---------- route cards ----------
 const cards = {}; let tickerHtml = '';
@@ -600,8 +654,8 @@ function renderNear() {
     const a = arrivals(s.id, 1)[0], ft = s.m * 3.28084;
     return `<li><button type="button" data-stop="${esc(s.id)}"><span>${esc(NET.stops[s.id][0])}<small>${t('stopNo', esc(s.id))} · ${ft < 1000 ? t('ft', Math.round(ft / 10) * 10) : t('mi', (s.m / 1609.344).toFixed(1))}${a ? ' · ' + badge(a.r) : ''}</small></span><span>${a ? etaText(a.sec) : ''}</span></button></li>`;
   }).join('') + '</ul>';
-  $('near-x').onclick = () => { me = null; if (meMark) { map.removeLayer(meMark); meMark = null; } renderNear(); };
-  el.querySelectorAll('[data-stop]').forEach(b => b.onclick = () => { const id = b.dataset.stop; map.setView(NET.stops[id].slice(1), Math.max(map.getZoom(), 16)); showStop(id); });
+  $('near-x').onclick = () => { me = null; if (meMark) { meMark.setMap(null); meMark = null; } renderNear(); };
+  el.querySelectorAll('[data-stop]').forEach(b => b.onclick = () => { const id = b.dataset.stop; if (map) { map.panTo({ lat: NET.stops[id][1], lng: NET.stops[id][2] }); if (map.getZoom() < 16) map.setZoom(16); } showStop(id); });
 }
 function locate() {
   if (!navigator.geolocation) return toast(t('locOff'));
@@ -609,22 +663,32 @@ function locate() {
   navigator.geolocation.getCurrentPosition(pos => {
     $('toast').hidden = true;
     me = [pos.coords.latitude, pos.coords.longitude];
-    if (!routeBounds.pad(.5).contains(me)) { me = null; return toast(t('locFar')); }
-    if (meMark) map.removeLayer(meMark);
-    meMark = L.marker(me, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), keyboard: false, title: t('here') }).addTo(map);
-    const nearest = Object.keys(stopMarks).map(id => NET.stops[id].slice(1)).sort((a, b) => far(me, a) - far(me, b)).slice(0, 3);
-    map.fitBounds(L.latLngBounds([me, ...nearest]).pad(.3), { maxZoom: 17 });
+    if (!inBox(routeBox, me, .5)) { me = null; return toast(t('locFar')); }
+    showMe();
     renderNear();
     $('sidebar').scrollTop = 0;
   }, () => toast(t('locOff')), { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
 }
-let locateLink = null, planBtn = null;
+// you are here, and the three closest stops in view
+function showMe() {
+  if (!map || !me) return;
+  if (meMark) meMark.setMap(null);
+  meMark = new HtmlMarker(me, '<div class="me"></div>', 900, null, t('here')); meMark.setMap(map);
+  const nearest = Object.keys(stopMarks).map(id => NET.stops[id].slice(1)).sort((a, b) => far(me, a) - far(me, b)).slice(0, 3);
+  const box = shapeBox([me, ...nearest]), dy = Math.max(.002, (box[2] - box[0]) * .3), dx = Math.max(.002, (box[3] - box[1]) * .3);
+  fit([box[0] - dy, box[1] - dx, box[2] + dy, box[3] + dx]);
+  if (map.getZoom() > 17) map.setZoom(17);
+}
+let locateLink = null, planBtn = null, mapTools = null;
 if (!LOBBY) {
-  const Locate = L.Control.extend({ options: { position: 'topleft' }, onAdd() { const box = L.DomUtil.create('div', 'leaflet-bar'); locateLink = L.DomUtil.create('a', 'locate', box); locateLink.href = '#'; locateLink.innerHTML = '&#9678;'; locateLink.setAttribute('role', 'button'); L.DomEvent.on(locateLink, 'click', e => { L.DomEvent.stop(e); locate(); }); return box; } });
-  map.addControl(new Locate());
+  // the stops-near-you and Plan in Google Maps buttons, top left on the map (added to the map once it loads)
+  mapTools = document.createElement('div'); mapTools.className = 'gbar';
+  locateLink = document.createElement('a'); locateLink.className = 'locate'; locateLink.href = '#'; locateLink.innerHTML = '&#9678;'; locateLink.setAttribute('role', 'button');
+  locateLink.addEventListener('click', e => { e.preventDefault(); locate(); });
   // Plan in Google Maps: opens Google's transit directions, which use this same timetable. It sits under the button above.
-  const Plan = L.Control.extend({ options: { position: 'topleft' }, onAdd() { const box = L.DomUtil.create('div', 'leaflet-bar plan-bar'); planBtn = L.DomUtil.create('a', 'plan', box); planBtn.id = 'plan'; planBtn.href = 'https://www.google.com/maps/dir/?api=1&travelmode=transit'; planBtn.target = '_blank'; planBtn.rel = 'noopener'; planBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>'; L.DomEvent.disableClickPropagation(box); return box; } });
-  map.addControl(new Plan());
+  planBtn = document.createElement('a'); planBtn.className = 'plan'; planBtn.id = 'plan'; planBtn.href = 'https://www.google.com/maps/dir/?api=1&travelmode=transit'; planBtn.target = '_blank'; planBtn.rel = 'noopener';
+  planBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>';
+  mapTools.append(locateLink, planBtn);
 }
 
 // ---------- text size and language ----------
@@ -648,8 +712,10 @@ function renderWords() {
 
 function render() {
   renderWords(); renderHead(); renderCards(); placeBuses(); renderNear(); renderLobby();
-  if (openStop && map._popup) map._popup.setContent(stopHtml(openStop));
-  if (openBus && buses[openBus] && buses[openBus].marker.getPopup()) buses[openBus].marker.getPopup().setContent(busHtml(buses[openBus].v));
+  if (map && info.isOpen) {
+    if (openStop) info.setContent(stopHtml(openStop));
+    else if (openBus && buses[openBus]) { info.setContent(busHtml(buses[openBus].v)); info.setPosition({ lat: buses[openBus].cur.lat, lng: buses[openBus].cur.lon }); }
+  }
 }
 const clockFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit', second: '2-digit' });
 const clockShort = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
