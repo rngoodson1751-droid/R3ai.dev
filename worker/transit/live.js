@@ -56,7 +56,8 @@ export async function live(request, env, url, ctx) {
   let fleet;
   try { fleet = useZonar ? await liveFleet(env, now) : simFleet(now); }
   catch (e) { console.error('fleet failed', e?.message || e); fleet = { vehicles: [], counts: {}, error: 'no-data' }; }
-  const [notes, wx] = await Promise.all([alerts(env), weather(ctx)]);
+  const [notes, wx0, aq] = await Promise.all([alerts(env), weather(ctx), airQuality(env)]);
+  const wx = wx0 && aq ? { ...wx0, aqi: aq } : wx0;
   return json({
     now, source: useZonar ? sourceName(env) : 'sim', error: fleet.error || null, trackers: fleet.trackers || null,
     service: net.routes.some(r => tripsOn(net, r, lt).length > 0),
@@ -331,6 +332,29 @@ function weather(ctx) {
       return parseWeather(hourly, daily, warn);
     } catch (e) { console.error('weather not read', e?.message || e); return null; }
   });
+}
+// ---------- air quality ----------
+// Google's Air Quality API (US EPA index) at the terminal, when the Worker secret GOOGLE_MAPS_KEY is set and that key
+// allows "Air Quality API". Asked at most every 30 minutes. Any failure just leaves it off the page.
+function airQuality(env) {
+  if (!env.GOOGLE_MAPS_KEY) return null;
+  return cached('aqi', 30 * 60e3, async () => {
+    try {
+      const res = await fetch('https://airquality.googleapis.com/v1/currentConditions:lookup', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'X-Goog-Api-Key': env.GOOGLE_MAPS_KEY },
+        body: JSON.stringify({ location: { latitude: TERMINAL[0], longitude: TERMINAL[1] }, extraComputations: ['LOCAL_AQI'], languageCode: 'en' }),
+        signal: AbortSignal.timeout(5000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(`air quality ${res.status}: ${data.error?.message || ''}`);
+      return parseAir(data);
+    } catch (e) { console.error('air quality not read', e?.message || e); return null; }
+  });
+}
+export function parseAir(data) {
+  const ix = (data.indexes || []).find(i => i.code === 'usa_epa') || (data.indexes || [])[0];
+  if (!ix || !Number.isFinite(ix.aqi)) return null;
+  return { value: ix.aqi, category: String(ix.category || '').replace(/ air quality$/i, ''), pollutant: String(ix.dominantPollutant || '').toUpperCase() };
 }
 export function parseWeather(hourly, daily, warn) {
   const h = hourly.properties.periods[0], d = daily.properties.periods.slice(0, 2);
