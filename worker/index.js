@@ -6,7 +6,8 @@
 //   /work/lobby-display/<key>/live  the bus tracker's live data (worker/transit/)
 //   /work/limiting-factor/<key>/api  Limiting Factor's saved data (worker/limits/)
 //   /work/call-center/   the Public Works call center's transit page: City staff only, signed in through Cloudflare Access
-//                        with an @cityoflc.us email (worker/callcenter/access.js). Beside it, /live (buses) and /api (Google search).
+//                        with an @cityoflc.us email (worker/callcenter/access.js). Beside it, /live (buses) and /api (Google search, and
+//                        Google transit directions when given from= and to=, worker/callcenter/transit.js).
 // Everything is stored in the r3ai-requests database (see worker/schema.sql).
 import lobbyDisplay from './private/lobby-display.html';
 import { live, tick, networkForPage } from './transit/live.js';
@@ -17,6 +18,7 @@ import { placeSearch, googleSearch } from './navigator/search.js';
 import callCenterPage from './private/call-center.html';
 import { staffCheck, refusal } from './callcenter/access.js';
 import { stopFeatures } from './callcenter/stops.js';
+import { googleTransit } from './callcenter/transit.js';
 import wendyGuide from './private/wendy-guide.html';
 import bethanyCard from './private/bethany-card.html';
 import bethanyDoty from './private/bethany-doty.html';
@@ -60,7 +62,7 @@ async function callCenter(request, env, url, ctx, [, sub, slash]) {
   const check = await staffCheck(request, env);
   if (!check.ok) return sub ? json({ error: 'Sign in again.' }, check.status) : refusal(check);
   if (sub === '/live') return riderLive(request, env, url, ctx);
-  if (sub === '/api') return googleSearch(request, env, url);
+  if (sub === '/api') return url.searchParams.has('from') ? googleTransit(request, env, url) : googleSearch(request, env, url);
   if (sub === '/stops') return stopFeatures(request, env, url, check.email);   // what is at each stop; editors can change it
   if (!slash) return Response.redirect(new URL(url.pathname + '/' + url.search, url), 301);
   // The map loads Google's map script in the browser, so it needs a key the browser can see. Best is its own key

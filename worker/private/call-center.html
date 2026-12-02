@@ -84,6 +84,9 @@ h2:not(:first-child){margin-top:18px}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .note{background:var(--tint);border:1px solid #a9c4ec;border-radius:12px;padding:9px 11px;font-size:.9rem;line-height:1.42;margin-top:10px}
 .note.warn{background:var(--late-bg);border-color:#e3b24c}
+.gcheck{border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:12px;font-size:.9rem;line-height:1.42}
+.gcheck summary{cursor:pointer;list-style-position:outside;margin-left:1rem}.gcheck summary b{margin-right:.3em}
+.gcheck .steps li{grid-template-columns:4.6rem 1fr}.gcheck .gline{display:inline-block;font-weight:800;padding:0 .45em;border-radius:6px;color:#fff;background:#0a1726;margin-right:.3em}
 .rb{width:1.65rem;height:1.65rem;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-family:var(--round);font-weight:900;font-size:.86rem;color:#fff;flex-shrink:0;vertical-align:middle;
   box-shadow:0 0 0 1.5px rgba(10,23,38,.3);text-shadow:0 0 2px rgba(10,23,38,.9),0 0 1px rgba(10,23,38,.9)}
 .tag{display:inline-block;font-size:.76rem;font-weight:800;padding:.1rem .48rem;border-radius:7px;white-space:nowrap;vertical-align:1px}
@@ -1068,12 +1071,36 @@ function plan() {
   if (found.length && dayN !== startDay) html += `<div class="note warn">${startDay === 0 && runsAny(localTime(nowMs())) ? 'No more buses today can make this trip' : `Buses do not run ${startDay === 0 ? 'today' : 'that day'}`}. These are for <b>${esc(dayWord(lt, dayN))}, ${esc(dateText(lt))}</b>.</div>`;
   html += found.map((o, k) => optHtml(o, k)).join('');
   if (found.length) html += `<p class="foot">Times are from the City's timetable${lastPlan.today && DATA && !DATA.error ? ', moved for the live bus where one is tracked' : ''}. Tell the caller to be at the stop 5 minutes early: buses come about once an hour.</p>`;
-  $('results').innerHTML = html;
+  $('results').innerHTML = html + '<div id="gcheck"></div>';
   $('clear').hidden = false;
+  googleCheck(from, to, dayN, found[0] ? found[0].leave : (atSec ?? localTime(nowMs()).sec));
   shown = null;
   if (found.length) showOpt(0); else clearTripMap();
   const sc = $('trip-scroll'), res = $('results');
   requestAnimationFrame(() => sc.scrollTo({ top: res.offsetTop - 8, behavior: 'smooth' }));
+}
+// Google's own transit directions for the same trip (Routes API through <page>/api), as a check beside the City's
+// planner: mostly useful for its real walking routes. It never replaces the timetable options above.
+let gSeq = 0;
+async function googleCheck(from, to, dayN, sec) {
+  const seq = ++gSeq, t = Math.round(nowMs() - localTime(nowMs()).sec * 1000 + dayN * 86400e3 + sec * 1000) - (demoShift || 0);
+  let g;
+  try {
+    const res = await fetch(`api?from=${from.pt[0]},${from.pt[1]}&to=${to.pt[0]},${to.pt[1]}&t=${t}`, { credentials: 'same-origin', cache: 'no-store' });
+    g = await res.json();
+    if (!res.ok) throw new Error(g.error);
+  } catch { return; }   // Google not answering just leaves the check off
+  const box = $('gcheck');
+  if (seq !== gSeq || !box) return;
+  if (!g.found) { box.innerHTML = '<p class="foot">Google Maps found no bus trip for this either.</p>'; return; }
+  const hm = iso => iso ? new Date(iso).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).toLowerCase() : '';
+  const rides = g.steps.filter(x => x.kind === 'bus');
+  const head = rides.length ? `${hm(g.first)} &rarr; ${hm(g.last)} &middot; ${g.minutes} min` : `Walk the whole way, about ${g.minutes} min`;
+  const li = g.steps.map(x => x.kind === 'walk'
+    ? `<li><span class="tm"></span><span>${ICON.walk} Walk ${x.min} min (${x.miles} mi)</span></li>`
+    : `<li><span class="tm">${esc(hm(x.depAt))}</span><span><span class="gline"${/^#[0-9a-f]{6}$/i.test(x.color) ? ` style="background:${x.color}"` : ''}>${esc(x.line)}</span>${esc(x.headsign ? 'toward ' + x.headsign : x.name)}<small>Board at ${esc(x.from)}, ride ${x.stops} stop${x.stops === 1 ? '' : 's'}, get off at ${esc(x.to)} (${esc(hm(x.arrAt))})${x.agency && !/lake charles/i.test(x.agency) ? ' &middot; ' + esc(x.agency) : ''}</small></span></li>`).join('');
+  box.innerHTML = `<details class="gcheck"><summary><b>Google Maps check</b>${head} &middot; ${g.walkMin} min walking</summary><ol class="steps">${li}</ol>
+    <p class="foot">From Google's copy of the City timetable, with walks measured along real streets. The options above are the City's own and come first.</p></details>`;
 }
 function gmaps(a, b, mode) { return `https://www.google.com/maps/dir/?api=1&origin=${a[0]},${a[1]}&destination=${b[0]},${b[1]}&travelmode=${mode}`; }
 const ICON = {
