@@ -377,6 +377,7 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;background:#06122
   #rotate b{font-size:24px;color:#ffc72c}
   #rotate button{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.25);color:#eaf1ff;border-radius:999px;padding:6px 12px;font:inherit}
 }
+#sDist .win{padding:40px 42px}#sDist .win ul{gap:26px}#sDist .win li{font-size:26px;line-height:1.4}#sDist .wh{font-size:31px;margin-bottom:28px}#sDist .wins{margin-top:44px}
 </style>
 </head>
 <body>
@@ -432,6 +433,18 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;background:#06122
 </section>
 
 <!-- 3 VIA IDEA -->
+<section class="scene" id="sDist" data-min="3" data-name="Your districts">
+  <div class="kicker">Districts B and G</div>
+  <h2>Where your residents <span class="hl">could ride.</span></h2>
+  <div class="wins" style="grid-template-columns:1fr 1fr">
+    <div class="panel win" style="min-height:0"><div class="wh"><span class="wi">🏘️</span><div><small>DISTRICT B &middot; COUNCILMAN FONDEL</small>Broad Street, Enterprise Boulevard and the east side</div></div>
+      <ul><li><b>To work and training:</b> SOWELA and the jobs around Chennault.</li><li><b>For seniors:</b> doctor visits, groceries and errands, with a ride from near home.</li><li><b>For families:</b> trips to work, school and after-school programs.</li><li><b>Booked by phone too,</b> so no one is left out for lack of a smartphone.</li></ul></div>
+    <div class="panel win" style="min-height:0"><div class="wh"><span class="wi">🌳</span><div><small>DISTRICT G &middot; COUNCILMAN VEZINOT</small>Country Club Road, Nelson Road and Graywood</div></div>
+      <ul><li><b>Neighborhood to destination:</b> from subdivision streets to shopping, medical offices and jobs.</li><li><b>Grows with the City:</b> the service zone is set with Via&rsquo;s study and can be adjusted as Lake Charles grows.</li><li><b>No new routes to build,</b> no vans to buy and no drivers to hire.</li><li><b>Nights and weekends,</b> when residents have their own errands to run.</li></ul></div>
+  </div>
+  <div class="study" style="margin-top:36px;font-size:24px"><b>One connected Lake Charles:</b> Via works alongside our buses, in every district.</div>
+</section>
+
 <section class="scene" id="s3" data-min="2" data-name="The idea">
   <div class="kicker">Introducing Via Microtransit, alongside our buses</div>
   <h2 style="font-size:50px">Via reaches the riders <span class="hl">the bus can't.</span></h2>
@@ -498,7 +511,7 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;background:#06122
       </div>
       <div class="panel opts">
         <h3>WHAT COUNCIL WILL VOTE ON</h3>
-        <div class="opt"><span class="tag t-live">2 YEARS</span><span><b>Microtransit as a service:</b> Via provides the vans, drivers and software</span></div>
+        <div class="opt"><span class="tag t-live">2 YEARS</span><span><b>Microtransit as a service:</b> Via provides the vans, drivers and software. Council decides what comes next.</span></div>
         <div class="opt"><span class="tag t-live">CAPPED</span><span><b>City Share: at most $768,528 in year one.</b> Federal transit funds pay the rest.</span></div>
       </div>
     </div>
@@ -537,7 +550,7 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;background:#06122
     <div class="ms goal" style="left:88%"><div class="when">6 TO 8 WEEKS LATER</div><div class="pin"></div><div class="what">First Via rides in Lake Charles</div></div>
   </div>
   <div class="help">
-    <div class="panel hc"><b>Tell us where people need to go</b>Which neighborhoods and destinations matter most to the people you represent?</div>
+    <div class="panel hc"><b>Help your residents know it&rsquo;s there</b>Tell us the neighborhoods, senior centers and churches to reach first, and we will bring Via to them before launch.</div>
     <div class="panel hc"><b>Vote yes on December 16</b>And help carry the item with your colleagues, so the partnership and Via&rsquo;s free study are in place before year end.</div>
   </div>
 </section>
@@ -582,11 +595,12 @@ let cur=0;
 const NOTES=[
  ["About 20 minutes, Via only.","What it is, how it is paid for, and what it does for the City and the people they represent."],
  ["If they remember one slide, it is this one.","Lead with nights and weekends and the ride from near home.","Startup comes from unspent FY26 Transit capital funds; yearly service is federal 5307 plus the City Share."],
+ ["Destinations, not data: let them name places in their districts.","Fondel has spoken about seniors, after-school spaces, Broad Street and making sure residents know programs exist. Vezinot has spoken about common sense with taxpayer money, and growth along Country Club Road, Graywood and Big Lake Road.","The service zone is final only after Via's study; do not promise a specific street."],
  ["Let the sim run 30 to 60 seconds.","Via works alongside the buses and reaches riders between the routes.","Illustrative only, not a forecast."],
  ["Via's contract covers the vans and drivers, so our own team concentrates on the fixed routes.","Frequency and route expansion are goals, not contract terms.","Pause on the vision line, then say it out loud."],
  ["The City Share is capped: at most $768,528 in year one, $1,413,453 over two years. Going past the cap needs a Council-approved amendment.","Act 665 makes the 791 purchase legal for services. Legal (Corey Rubin) and Finance vetted it.","If asked for detail, offer the full cost table as a follow-up rather than walking it here."],
  ["We rode Sugar Land's service on July 24.","Wilson's spending also grew with the bigger service; results depend on service design.","Via works alongside our buses; every fixed route stays.","The free study needs a December approval."],
- ["The ask: a yes vote on December 16.","Offer to come back with answers to anything they raise."],
+ ["The ask: a yes vote on December 16.","Outreach before launch is our plan, not a contract term.","Offer to come back with answers to anything they raise."],
  ["Offer a ride-along or a follow-up with Via."]
 ];
 let total=0;
