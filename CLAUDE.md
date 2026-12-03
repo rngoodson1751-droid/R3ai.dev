@@ -79,6 +79,10 @@ Robert Goodson's personal site. Read `README.md` for how content, the build and 
 
 - `worker/private/via-council.html` at `/work/via-council/<key>/` (25 November 2026): a short, Via-only version of the council briefing for Councilman Craig Marks (District F) and Councilman Tommy Bilbo (District C) (meeting 30 November 2026). Copy of Robert's Claude artifact of the same name; same look and controls as the council briefing. Never change its address or key once Robert shares it.
 
+## Via briefing for Fondel and Vezinot (unlisted)
+
+- `worker/private/via-council-fv.html` at `/work/via-council-fv/<key>/` (3 December 2026): the Via council briefing retold for Councilman Donald Fondel and Councilman Matthew Vezinot. Robert asked for it short, with few numbers and nothing that opens a debate about current transit performance (no NTD figures, cost per trip, today's frequency or district coverage). Same look and controls as the Via council briefing. Never change its address or key once Robert shares it.
+
 ## Sophie's Unicorn Cloud Race (unlisted game)
 
 - `static/games/sophie-unicorn-cloud-race/index.html` at `/games/sophie-unicorn-cloud-race/` (16 November 2026): a unicorn race over clouds designed by Sophie, Bethany Doty's daughter (about 5), with Robert and Clarus. Robert chose a plain unlisted address, no login. Keep it off `content/projects.json`, the games page and the sitemap, and keep its `noindex` tag. It keeps its own pastel look (lavender, cotton-candy pink, sky blue, mint, sunshine yellow). Keep it easy for a five-year-old: tap to jump, a bird rescues any fall, nothing that ends the race early.
