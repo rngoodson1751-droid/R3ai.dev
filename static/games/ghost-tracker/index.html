@@ -101,6 +101,8 @@ body{
 .banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .banner b{display:block;font:900 24px/1 var(--mono);letter-spacing:.12em;color:#fff;text-shadow:0 0 12px var(--cyan)}
 .banner span{display:block;margin-top:6px;font:700 13px/1 var(--mono);color:var(--amber)}
+.banner i{display:block;margin-top:8px;font:italic 700 14px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;color:#dff8ff;white-space:normal;max-width:260px}
+.banner i:empty{display:none}
 
 /* start screen */
 .start{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
@@ -199,7 +201,7 @@ body{
           <i class="corner a"></i><i class="corner b"></i><i class="corner c"></i><i class="corner d"></i>
           <div class="bc" id="hint">SCANNING…</div>
         </div>
-        <div class="banner" id="banner"><b id="bannerTitle">CAPTURED!</b><span id="bannerName"></span></div>
+        <div class="banner" id="banner"><b id="bannerTitle">CAPTURED!</b><span id="bannerName"></span><i id="bannerQuote"></i></div>
         <div class="start" id="start">
           <h1>GHOST<br>TRACKER</h1>
           <p>Walk around and look for ghosts. When you see one, hold the red button to suck it into the tracker!</p>
@@ -386,6 +388,42 @@ function beamSound(on) {
   }
 }
 function beamPitch(p) { if (beamNodes) { beamNodes.o.frequency.value = 90 + p * 140; beamNodes.f.frequency.value = 900 + p * 1800; } }
+let noiseBuf = null;
+function sputter() { // the ghost crackles, coughs and fizzles out
+  if (!ac || !soundOn) return;
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  let at = ac.currentTime + 0.05;
+  for (let i = 0; i < 11; i++) {
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    n.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = 2200 - i * 170 + Math.random() * 300; f.Q.value = 3;
+    const len = 0.03 + Math.random() * 0.04, v = 0.22 * (1 - i / 13);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v, at + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    n.connect(f); f.connect(g); g.connect(master); n.start(at, Math.random()); n.stop(at + len + 0.02);
+    at += 0.04 + i * 0.012 + Math.random() * 0.04;
+  }
+  const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); // final fizzle
+  n.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 3000;
+  g.gain.setValueAtTime(0.12, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.6);
+  n.connect(f); f.connect(g); g.connect(master); n.start(at); n.stop(at + 0.65);
+}
+const LAST_WORDS = {
+  scary: ['Nooo! River got me!', "I'll get you next time, River!", 'Curses! River is too fast!', 'Not River! Anybody but River!', 'River, you win this time!', 'Who is this River kid?!', 'River caught me again!'],
+  silly: ['Aww, River! No fair!', 'Bloop! River got me!', 'Hee hee! Nice one, River!', 'River, you slimed me back!'],
+  mean: ['Pee-yew! River got me!', 'Phooey! River, you stink at losing!', 'No fair, River! I was just getting stinky!'],
+  boss: ['River... you... beat... me!', 'You win, River! I am all squished!', 'No! River took my marshmallows!']
+};
+function lastWords(g) {
+  const list = g.type.boss ? LAST_WORDS.boss : g.type.mean ? LAST_WORDS.mean : g.type.silly ? LAST_WORDS.silly : LAST_WORDS.scary;
+  const line = list[Math.floor(Math.random() * list.length)];
+  try {
+    if (soundOn && window.speechSynthesis) {
+      const u = new SpeechSynthesisUtterance(line);
+      u.pitch = g.type.boss ? 0.1 : g.type.silly ? 1.9 : 0.35; u.rate = g.type.boss ? 0.7 : g.type.silly ? 1.15 : 0.85; u.volume = 1;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+  } catch (e) {}
+  return line;
+}
 function suckSound() { tone(900, 0.9, 'sawtooth', 0.1, 60); tone(1400, 0.8, 'sine', 0.06, 120); }
 function winSound() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, 'square', 0.08, null, 0.9 + i * 0.09)); }
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
@@ -856,6 +894,7 @@ function cameraTrouble(why) {
   }
 }
 $('power').addEventListener('click', async () => {
+  try { if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
   audio(); if (ac && ac.state === 'suspended') ac.resume();
   tone(220, 0.15, 'square', 0.1, 880); tone(880, 0.25, 'sine', 0.08, 1760, 0.15);
   const st = $('start'); st.classList.add('boot'); st.querySelector('h1').innerHTML = 'BOOTING';
@@ -876,7 +915,7 @@ let shakeAmt = 0, caBurst = 0, flashAmt = 0, splats = [], hintHold = 0;
 function stomp(v = 0.15) { tone(70, 0.35, 'sine', v * 1.6, 32); tone(120, 0.12, 'triangle', v, 50); }
 function bossArrives() {
   [0, 0.45, 0.9].forEach(d => setTimeout(() => { stomp(0.18); shakeAmt = Math.max(shakeAmt, 0.5); buzz(60); }, d * 1000));
-  $('bannerTitle').textContent = 'WARNING!'; $('bannerName').textContent = "BOSS: RIVER'S MARSHMALLOW MAN";
+  $('bannerTitle').textContent = 'WARNING!'; $('bannerName').textContent = "BOSS: RIVER'S MARSHMALLOW MAN"; $('bannerQuote').textContent = '';
   banner.classList.add('show'); bannerT = 2.6; hintHold = 3; $('hint').textContent = 'FIND THE BOSS!';
 }
 function mallowAttack() { // he hurls a marshmallow at the lens
@@ -925,7 +964,8 @@ function captured(g) {
   store(); showCount();
   $('bannerTitle').textContent = g.type.boss ? 'DEFEATED!' : 'CAPTURED!';
   $('bannerName').textContent = g.type.name + (g.type.crown ? '  ★ RARE ★' : '') + (g.type.mean ? '  ★ MEAN ★' : '') + (g.type.boss ? '  ★ BOSS ★' : '') + '  +1';
-  banner.classList.add('show'); bannerT = 2.2; $('hint').textContent = 'GHOST CAPTURED!';
+  $('bannerQuote').textContent = '“' + lastWords(g) + '”';
+  banner.classList.add('show'); bannerT = 3.4; $('hint').textContent = 'RIVER GOT ONE!'; hintHold = 3.4;
   for (let i = 0; i < 40; i++) { const an = rnd(0, TAU), sp = rnd(80, 260); parts.push({ x: W / 2, y: H - 8, vx: Math.cos(an) * sp, vy: -Math.abs(Math.sin(an)) * sp, life: 1, col: i % 3 ? g.type.glow : '#fff', kind: 'spark' }); }
   T0 = world ? 0 : 0.35; flashAmt = 0.55; caBurst = 0.02;
 }
@@ -998,7 +1038,7 @@ function frame(now) {
     if (Math.random() < 0.4) buzz(8);
     if (target.prog >= 1) {
       target.state = 'suck'; target.suckT = 0; target.s0 = [target.sx, target.sy]; target.s0w = target.w.map(v => v * (target.dist || DIST));
-      suckSound(); winSound(); buzz([40, 30, 80]);
+      suckSound(); sputter(); winSound(); buzz([40, 30, 80]);
       target = null;
     }
   } else beamPitch(0);
@@ -1034,7 +1074,10 @@ function frame(now) {
         g.suckT += dt;
         const k = clamp(g.suckT / 0.9, 0, 1), e = k * k * (3 - 2 * k), spin = e * 4 * Math.PI;
         const pos = g.s0w.map((v, i) => lerp(v, nozW[i], e) + (R[i] * Math.sin(spin) * 0.6 + U[i] * Math.cos(spin) * 0.35) * (1 - e));
-        world.update(g, t, pos, 1 - k * 0.4, 1, spin, e * 1.4 * (1 - e) + 0.3 * (1 - e), Math.max(0.05, 1 - e * 0.9));
+        const flick = Math.random() < 0.3 + k * 0.4 ? rnd(0.05, 0.3) : 1;                  // sputtering out
+        const jit = (1 - e) * 0.06; pos[0] += rnd(-jit, jit); pos[2] += rnd(-jit, jit);
+        world.update(g, t, pos, (1 - k * 0.4) * flick, 1, spin, e * 1.4 * (1 - e) + 0.3 * (1 - e), Math.max(0.05, 1 - e * 0.9));
+        if (Math.random() < 0.5) { const [sx, sy] = proj(pos); for (let i = 0; i < 3; i++) { const a = rnd(0, TAU), sp = rnd(60, 200); parts.push({ x: sx, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, col: i ? g.type.glow : '#ffffff', kind: 'spark' }); } }
         const [rx, ry] = proj(pos);
         for (let i = 0; i < 4; i++) parts.push({ x: rx + rnd(-30, 30) * (1 - e), y: ry + rnd(-30, 30) * (1 - e), tx: nozzle[0], ty: nozzle[1], life: 1, col: i % 2 ? g.type.glow : '#ffffff', kind: 'suck', sp: rnd(2.5, 4) });
         if (k >= 1) captured(g);
@@ -1080,7 +1123,7 @@ function frame(now) {
       const spin = e * 4 * Math.PI;
       const rx = lerp(g.s0[0], nozzle[0], e) + Math.sin(spin) * 60 * (1 - e);
       const ry = lerp(g.s0[1], nozzle[1] - 10, e) + Math.cos(spin) * 30 * (1 - e);
-      c.save(); c.globalAlpha = 1 - k * 0.5; c.translate(rx, ry);
+      c.save(); c.globalAlpha = (1 - k * 0.5) * (Math.random() < 0.3 + k * 0.4 ? 0.2 : 1); c.translate(rx + rnd(-4, 4) * (1 - e), ry);
       const a = Math.atan2(nozzle[1] - ry, nozzle[0] - rx);
       c.rotate(a - Math.PI / 2); c.scale(Math.max(0.05, 1 - e * 0.95), 1 + e * 1.6 * (1 - e) + (1 - e) * 0.3); c.rotate(-(a - Math.PI / 2));
       c.rotate(spin);
