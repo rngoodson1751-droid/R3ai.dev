@@ -121,6 +121,10 @@ body{
 
 /* controls */
 .controls{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:0 8px 18px}
+.left{justify-self:start;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.trapbtn{border:0;padding:9px 14px;border-radius:12px;cursor:pointer;color:#0b1418;font:900 13px/1 var(--mono);letter-spacing:.14em;
+  background:linear-gradient(#aef8ff,#38c9e0);box-shadow:0 0 0 2px #0d0f11,0 0 0 3px #5d656e,0 0 14px rgba(125,249,255,.45),inset 0 1px 0 rgba(255,255,255,.7)}
+.trapbtn.out{background:linear-gradient(#ffd27a,#ff9d1a);box-shadow:0 0 0 2px #0d0f11,0 0 0 3px #5d656e,0 0 14px rgba(255,177,43,.5),inset 0 1px 0 rgba(255,255,255,.7)}
 .lcd{justify-self:start;border:0;padding:8px 12px;border-radius:10px;background:#0b1a10;color:var(--green);cursor:pointer;text-align:left;
   box-shadow:inset 0 1px 4px #000,0 1px 0 rgba(255,255,255,.08)}
 .lcd small{display:block;font:700 9px/1 var(--mono);letter-spacing:.18em;color:#4da86f}
@@ -164,7 +168,8 @@ body{
   .head{grid-template-columns:1fr;justify-items:center;align-content:center;padding:0}
   .readouts{width:100%}
   .controls{grid-template-columns:1fr;justify-items:center;align-content:center;padding:0;gap:14px}
-  .lcd,.side{justify-self:center}
+  .lcd,.side,.left{justify-self:center}
+  .left{align-items:center}
   .capture{width:96px;height:96px}
   .meter{display:none}
 }
@@ -216,7 +221,10 @@ body{
   </section>
 
   <footer class="controls">
-    <button class="lcd" id="lcd" aria-label="Open my ghost collection"><small>CAUGHT</small><b id="count">000</b></button>
+    <div class="left">
+      <button class="lcd" id="lcd" aria-label="Open my ghost collection"><small>CAUGHT</small><b id="count">000</b></button>
+      <button class="trapbtn" id="trapBtn" aria-label="Throw or bring back the ghost trap">TRAP</button>
+    </div>
     <button class="capture" id="capture" aria-label="Hold to capture">CAPTURE<span>HOLD</span></button>
     <div class="side">
       <button class="knob" id="full" aria-label="Full screen">FULL</button>
@@ -796,14 +804,33 @@ function drawRadar(t) {
     c.beginPath(); c.arc(x, y, 5, 0, TAU); c.fill();
   }
   c.globalAlpha = 1; c.shadowBlur = 0;
+  if (trapOut && trapPos) { let d = Math.atan2(trapPos[0], trapPos[1]) - cy; d = Math.atan2(Math.sin(d), Math.cos(d)); c.fillStyle = '#7df9ff'; c.fillRect(Math.sin(d) * r * 0.3 - 4, -Math.cos(d) * r * 0.3 - 4, 8, 8); }
   c.fillStyle = '#5dff9b'; c.beginPath(); c.moveTo(0, -7); c.lineTo(5, 5); c.lineTo(-5, 5); c.closePath(); c.fill();
   c.restore();
 }
 
+/* ---------- River's ghost trap ---------- */
+let lastBo = null, trapOut = false, trapPos = null, lastFwd = [0, 1, 0], lastNoz = [0, 1, -1];
+function throwTrap() {
+  if (!world || !running) return false;
+  const h = Math.hypot(lastFwd[0], lastFwd[1]) || 1;
+  trapPos = [lastFwd[0] / h * 2.1, lastFwd[1] / h * 2.1, -1.15];
+  world.trapThrow(lastNoz, trapPos); trapOut = true;
+  tone(500, 0.35, 'sine', 0.08, 180); $('trapBtn').classList.add('out'); $('trapBtn').textContent = 'RECALL';
+  hintHold = 2; $('hint').textContent = 'TRAP SET!';
+  return true;
+}
+function recallTrap() {
+  if (!world || !trapOut) return;
+  world.trapRecall(lastNoz); trapOut = false; tone(200, 0.3, 'sine', 0.08, 600);
+  $('trapBtn').classList.remove('out'); $('trapBtn').textContent = 'TRAP';
+}
+$('trapBtn').addEventListener('click', () => { audio(); trapOut ? recallTrap() : throwTrap(); });
+
 /* ---------- capture button ---------- */
 let holding = false, target = null, banner = $('banner'), bannerT = 0;
 const cap = $('capture');
-const down = e => { e.preventDefault(); if (!running) return; holding = true; cap.classList.add('down'); audio(); beamSound(true); buzz(20); };
+const down = e => { e.preventDefault(); if (!running) return; if (world && !trapOut) throwTrap(); holding = true; cap.classList.add('down'); audio(); beamSound(true); buzz(20); };
 const up = () => { if (!holding) return; holding = false; cap.classList.remove('down'); beamSound(false); };
 cap.addEventListener('pointerdown', down);
 cap.addEventListener('pointerup', up); cap.addEventListener('pointercancel', up); cap.addEventListener('pointerleave', up);
@@ -966,8 +993,10 @@ function captured(g) {
   $('bannerName').textContent = g.type.name + (g.type.crown ? '  ★ RARE ★' : '') + (g.type.mean ? '  ★ MEAN ★' : '') + (g.type.boss ? '  ★ BOSS ★' : '') + '  +1';
   $('bannerQuote').textContent = '“' + lastWords(g) + '”';
   banner.classList.add('show'); bannerT = 3.4; $('hint').textContent = 'RIVER GOT ONE!'; hintHold = 3.4;
-  for (let i = 0; i < 40; i++) { const an = rnd(0, TAU), sp = rnd(80, 260); parts.push({ x: W / 2, y: H - 8, vx: Math.cos(an) * sp, vy: -Math.abs(Math.sin(an)) * sp, life: 1, col: i % 3 ? g.type.glow : '#fff', kind: 'spark' }); }
+  const sx0 = lastBo ? lastBo[0] : W / 2, sy0 = lastBo ? lastBo[1] : H - 8;
+  for (let i = 0; i < 40; i++) { const an = rnd(0, TAU), sp = rnd(80, 260); parts.push({ x: sx0, y: sy0, vx: Math.cos(an) * sp, vy: -Math.abs(Math.sin(an)) * sp, life: 1, col: i % 3 ? g.type.glow : '#fff', kind: 'spark' }); }
   T0 = world ? 0 : 0.35; flashAmt = 0.55; caBurst = 0.02;
+  if (world && trapOut) world.trapSnap();
 }
 
 /* ---------- main loop ---------- */
@@ -1046,13 +1075,20 @@ function frame(now) {
   // ghosts
   const hh = 1.5 * (H / 2) / F * 1.05, nozW = [fwd[0] * 1.5 - U[0] * hh, fwd[1] * 1.5 - U[1] * hh, fwd[2] * 1.5 - U[2] * hh];
   const focus = [];
+  const dest = world && trapOut && trapPos ? [trapPos[0], trapPos[1], trapPos[2] + 0.25] : nozW;
+  lastFwd = fwd; lastNoz = nozW;
   const proj = p => { const z = -dot(p, B) || 0.001; return [cx + F * dot(p, R) / z, cy - F * dot(p, U) / z]; };
+  // the beam comes out of the trap when it is set and in view, otherwise out of the tracker
+  let bo = nozzle;
+  if (world && trapOut && trapPos && world.trapState() === 'set') { const tp = [trapPos[0], trapPos[1], trapPos[2] + 0.25]; if (-dot(tp, B) > 0.2) { const q = proj(tp); if (q[0] > -40 && q[0] < W + 40 && q[1] > -40 && q[1] < H + 40) bo = q; } }
+  lastBo = bo;
   if (world) {
     for (const g of ghosts) {
       if (g.state === 'live' && g.w) {
         const p = g.prog, pull = p * 0.25, appear = clamp(g.age / 1.2, 0, 1);
         const base = g.w.map(v => v * (g.dist || DIST));
-        const pos = base.map((v, i) => lerp(v, nozW[i], pull) + (p ? rnd(-0.03, 0.03) * p : 0));
+        const pos = base.map((v, i) => lerp(v, dest[i], pull) + (p ? rnd(-0.03, 0.03) * p : 0));
+        if (p) { const [qx, qy] = proj(pos); g.px = qx; g.py = qy; } else { g.px = g.sx; g.py = g.sy; }
         world.update(g, t, pos, appear * (Math.random() < 0.015 ? 0.45 : 1), p);
         voiceAt(g, pos, (g.type.boss ? 0.16 : 0.07) * appear);
         if (g.vis) focus.push([g.sx / W, 1 - g.sy / H, g.rad * 1.3 / H]);
@@ -1073,13 +1109,13 @@ function frame(now) {
       } else if (g.state === 'suck') {
         g.suckT += dt;
         const k = clamp(g.suckT / 0.9, 0, 1), e = k * k * (3 - 2 * k), spin = e * 4 * Math.PI;
-        const pos = g.s0w.map((v, i) => lerp(v, nozW[i], e) + (R[i] * Math.sin(spin) * 0.6 + U[i] * Math.cos(spin) * 0.35) * (1 - e));
+        const pos = g.s0w.map((v, i) => lerp(v, dest[i], e) + (R[i] * Math.sin(spin) * 0.6 + U[i] * Math.cos(spin) * 0.35) * (1 - e));
         const flick = Math.random() < 0.3 + k * 0.4 ? rnd(0.05, 0.3) : 1;                  // sputtering out
         const jit = (1 - e) * 0.06; pos[0] += rnd(-jit, jit); pos[2] += rnd(-jit, jit);
         world.update(g, t, pos, (1 - k * 0.4) * flick, 1, spin, e * 1.4 * (1 - e) + 0.3 * (1 - e), Math.max(0.05, 1 - e * 0.9));
         if (Math.random() < 0.5) { const [sx, sy] = proj(pos); for (let i = 0; i < 3; i++) { const a = rnd(0, TAU), sp = rnd(60, 200); parts.push({ x: sx, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, col: i ? g.type.glow : '#ffffff', kind: 'spark' }); } }
         const [rx, ry] = proj(pos);
-        for (let i = 0; i < 4; i++) parts.push({ x: rx + rnd(-30, 30) * (1 - e), y: ry + rnd(-30, 30) * (1 - e), tx: nozzle[0], ty: nozzle[1], life: 1, col: i % 2 ? g.type.glow : '#ffffff', kind: 'suck', sp: rnd(2.5, 4) });
+        for (let i = 0; i < 4; i++) parts.push({ x: rx + rnd(-30, 30) * (1 - e), y: ry + rnd(-30, 30) * (1 - e), tx: bo[0], ty: bo[1], life: 1, col: i % 2 ? g.type.glow : '#ffffff', kind: 'suck', sp: rnd(2.5, 4) });
         if (k >= 1) captured(g);
       }
     }
@@ -1087,10 +1123,16 @@ function frame(now) {
     world.fx.shake = [rnd(-1, 1) * 0.014 * shakeAmt, rnd(-1, 1) * 0.014 * shakeAmt];
     world.fx.ca = caBurst + (target ? 0.002 + target.prog * 0.007 : 0);
     world.fx.flash = flashAmt; world.fx.focus = focus;
-    world.setNozzle(nozW);
+    world.setNozzle(dest);
+    const sucking = ghosts.some(g => g.state === 'suck');
+    world.trapOpen(trapOut && (holding || sucking));
     world.setCamera(R, U, B);
     world.render(t);
-    for (const ev of world.events()) if (ev === 'pop') { tone(700, 0.08, 'sine', 0.12, 1700); tone(300, 0.12, 'triangle', 0.08, 120, 0.04); buzz(25); }
+    for (const ev of world.events()) {
+      if (ev === 'pop') { tone(700, 0.08, 'sine', 0.12, 1700); tone(300, 0.12, 'triangle', 0.08, 120, 0.04); buzz(25); }
+      if (ev === 'land') { stomp(0.1); tone(900, 0.06, 'square', 0.05); shakeAmt = Math.max(shakeAmt, 0.15); buzz(30); }
+      if (ev === 'snap') { tone(160, 0.12, 'square', 0.14, 80); tone(2400, 0.05, 'square', 0.06, null, 0.06); [0, 1, 2].forEach(i => tone(1320, 0.07, 'sine', 0.08, null, 0.35 + i * 0.16)); buzz([60, 40, 30, 40, 30]); }
+    }
     listenFrom(fwd);
   }
   if (!world) for (const g of ghosts) {
@@ -1137,10 +1179,10 @@ function frame(now) {
 
   // beam
   if (holding) {
-    const tx = target ? lerp(target.sx, nozzle[0], target.prog * 0.25) : cx;
-    const ty = target ? lerp(target.sy, nozzle[1], target.prog * 0.25) : cy * 0.9;
+    const tx = target ? (world ? (target.px ?? target.sx) : lerp(target.sx, nozzle[0], target.prog * 0.25)) : cx;
+    const ty = target ? (world ? (target.py ?? target.sy) : lerp(target.sy, nozzle[1], target.prog * 0.25)) : cy * 0.9;
     c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-    const dx = tx - nozzle[0], dy = ty - nozzle[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    const dx = tx - bo[0], dy = ty - bo[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
     const cols = ['#7df9ff', '#ff6bd6', '#ffe36b', '#7df9ff'];
     for (let s = 0; s < 4; s++) {
       c.strokeStyle = cols[s]; c.lineWidth = s === 3 ? 2 : 4; c.shadowColor = cols[s]; c.shadowBlur = 16; c.globalAlpha = 0.8;
@@ -1148,14 +1190,14 @@ function frame(now) {
       for (let i = 0; i <= 28; i++) {
         const u = i / 28, env = Math.sin(u * Math.PI);
         const off = env * (target ? 26 : 14) * Math.sin(u * 14 - t * 22 + s * 1.7) + rnd(-3, 3) * env;
-        const x = nozzle[0] + dx * u + nx * off, y = nozzle[1] + dy * u + ny * off;
+        const x = bo[0] + dx * u + nx * off, y = bo[1] + dy * u + ny * off;
         i ? c.lineTo(x, y) : c.moveTo(x, y);
       }
       c.stroke();
     }
     // white hot core
     c.strokeStyle = '#fff'; c.lineWidth = 3; c.shadowBlur = 20; c.shadowColor = '#bff'; c.globalAlpha = 0.9;
-    c.beginPath(); c.moveTo(nozzle[0], nozzle[1]); c.lineTo(tx, ty); c.stroke();
+    c.beginPath(); c.moveTo(bo[0], bo[1]); c.lineTo(tx, ty); c.stroke();
     // swirl ring around the target
     if (target) {
       const rr = target.rad * 1.35;
@@ -1165,7 +1207,7 @@ function frame(now) {
       // progress ring
       c.strokeStyle = '#5dff9b'; c.lineWidth = 6; c.shadowColor = '#5dff9b';
       c.beginPath(); c.arc(tx, ty, rr * 1.1, -Math.PI / 2, -Math.PI / 2 + TAU * target.prog); c.stroke();
-      for (let i = 0; i < 3; i++) parts.push({ x: tx + rnd(-rr, rr), y: ty + rnd(-rr, rr) * 0.6, tx: nozzle[0], ty: nozzle[1], life: 1, col: target.type.glow, kind: 'suck', sp: rnd(1.5, 2.5) });
+      for (let i = 0; i < 3; i++) parts.push({ x: tx + rnd(-rr, rr), y: ty + rnd(-rr, rr) * 0.6, tx: bo[0], ty: bo[1], life: 1, col: target.type.glow, kind: 'suck', sp: rnd(1.5, 2.5) });
     }
     c.restore();
   }

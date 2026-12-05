@@ -479,6 +479,89 @@ function buildMallow(L) {
   return root;
 }
 
+/* ---------- River's ghost trap: a chrome canister with an iris lid (an original design) ---------- */
+function metalMat(hex, spec = 0.7) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uCol:{ value:col(hex) }, uSpec:{ value:spec } },
+    vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uSpec; varying vec3 vN; varying vec3 vV;
+      void main(){ vec3 N=normalize(vN), V=normalize(vV), L=normalize(vec3(.3,.8,.5));
+        float lam=dot(N,L)*.5+.5; float sp=pow(max(dot(reflect(-L,N),V),0.),26.); float rim=pow(1.-max(dot(N,V),0.),3.);
+        float band=.5+.5*sin(N.y*9.);                                     // a hint of reflected room in the chrome
+        vec3 c=uCol*(.28+.8*lam)*(.85+.15*band)+vec3(1.)*sp*uSpec+vec3(.45,.95,1.)*rim*.35;
+        gl_FragColor=vec4(c,1.); }`
+  });
+}
+function trapLabel() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 64; const x = c.getContext('2d');
+  x.clearRect(0, 0, 1024, 64);
+  x.font = '900 34px ui-monospace, Menlo, monospace'; x.textBaseline = 'middle'; x.fillStyle = '#7df9ff';
+  x.shadowColor = '#7df9ff'; x.shadowBlur = 10;
+  for (const off of [0, 512]) { x.fillText("RIVER'S GHOST TRAP", off + 40, 34); x.fillRect(off + 440, 30, 40, 6); }
+  return new THREE.CanvasTexture(c);
+}
+function buildTrap() {
+  const root = new THREE.Group(); root.visible = false;
+  const up = m => { m.rotation.x = Math.PI / 2; return m; };              // cylinders stand up along the world's z
+  const gun = metalMat('#3b424b', 0.5), chrome = metalMat('#aab5bf', 0.9), dark = metalMat('#20252b', 0.4);
+  const base = up(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.07, 48), gun)); base.position.z = 0.035; root.add(base);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; const f = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.04), dark); f.position.set(Math.cos(a) * 0.27, Math.sin(a) * 0.27, 0.02); f.rotation.z = a; root.add(f); }
+  const body = up(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.17, 48), chrome)); body.position.z = 0.155; root.add(body);
+  const lab = up(new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.222, 0.05, 48, 1, true), new THREE.MeshBasicMaterial({ map:trapLabel(), transparent:true, blending:THREE.AdditiveBlending, depthWrite:false })));
+  lab.position.z = 0.15; root.add(lab);
+  const ringM = new THREE.MeshBasicMaterial({ color:'#7df9ff', transparent:true, blending:THREE.AdditiveBlending, depthWrite:false });
+  for (const z of [0.085, 0.215]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.212, 0.009, 8, 64), ringM); r.position.z = z; root.add(r); }
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.022, 10, 64), chrome); lip.position.z = 0.24; root.add(lip);
+  // the iris: six blades that twist open
+  const iris = [];
+  for (let i = 0; i < 6; i++) {
+    const b = new THREE.Mesh(new THREE.CircleGeometry(0.19, 10, i / 6 * TAU, TAU / 6 + 0.12), metalMat(i % 2 ? '#2b3138' : '#343b43', 0.6));
+    b.position.z = 0.243 + i * 0.0015; b.userData.a = (i + 0.5) / 6 * TAU; root.add(b); iris.push(b);
+  }
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.17, 32), new THREE.MeshBasicMaterial({ color:'#02070a' })); hole.position.z = 0.238; root.add(hole);
+  const inner = glowSprite('#7df9ff', 0.6, 0); inner.position.z = 0.3; root.add(inner);
+  // status lights round the base
+  const lights = [];
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; const l = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), new THREE.MeshBasicMaterial({ color:'#ff3b3b' })); l.position.set(Math.cos(a) * 0.255, Math.sin(a) * 0.255, 0.075); root.add(l); lights.push(l); }
+  // the capture beam that shoots up out of the trap
+  const colG = new THREE.CylinderGeometry(0.15, 0.32, 2.6, 40, 1, true); colG.translate(0, 1.3, 0);
+  const column = up(new THREE.Mesh(colG, new THREE.ShaderMaterial({
+    uniforms: { uOn:{ value:0 }, uTime:{ value:0 } }, transparent:true, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending,
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float uOn,uTime; varying vec2 vUv;
+      void main(){ float v=vUv.y; float s=.55+.45*sin(v*28.-uTime*14.+vUv.x*6.283*3.);
+        float a=uOn*pow(1.-v,1.6)*(.12+.22*s); gl_FragColor=vec4(vec3(.45,.97,1.)*a*1.6,a); }`
+  })));
+  column.position.z = 0.24; root.add(column);
+  const halo = glowSprite('#7df9ff', 1.4, 0); halo.position.z = 0.3; root.add(halo);
+  Object.assign(root.userData, { iris, inner, lights, column, halo, open:0, want:0, beam:0, state:'hidden', t:0, from:new THREE.Vector3(), to:new THREE.Vector3(), snapT:0 });
+  return root;
+}
+function animateTrap(tr, t, dt) {
+  const d = tr.userData; d.t += dt;
+  if (d.state === 'fly' || d.state === 'back') {
+    const k = Math.min(1, d.t / 0.65), e = d.state === 'fly' ? 1 - (1 - k) * (1 - k) : k * k;
+    tr.position.lerpVectors(d.from, d.to, e); tr.position.z += Math.sin(Math.PI * k) * 0.7;
+    tr.rotation.x = (1 - k) * 4 * (d.state === 'fly' ? 1 : -1); tr.rotation.z += dt * 9;
+    const sc = d.state === 'back' ? 1 - k * 0.8 : 0.3 + 0.7 * k; tr.scale.setScalar(sc);
+    if (k >= 1) { if (d.state === 'fly') { d.state = 'set'; tr.rotation.x = 0; EVENTS.push('land'); } else { d.state = 'hidden'; tr.visible = false; } }
+  }
+  if (d.state === 'set') {
+    tr.rotation.x = 0;
+    if (d.snapT > 0) { d.snapT -= dt; tr.rotation.x = Math.sin(d.snapT * 60) * 0.06 * d.snapT; tr.rotation.y = Math.cos(d.snapT * 50) * 0.06 * d.snapT; }
+    else tr.rotation.y = 0;
+  }
+  d.open += ((d.snapT > 0.6 ? 0 : d.want) - d.open) * Math.min(1, dt * (d.snapT > 0 ? 25 : 7));
+  d.iris.forEach(b => { const a = b.userData.a; b.position.x = Math.cos(a) * d.open * 0.16; b.position.y = Math.sin(a) * d.open * 0.16; b.scale.setScalar(1 - d.open * 0.6); b.rotation.z = d.open * 0.9; });
+  d.beam += (d.want * (d.open > 0.6 ? 1 : 0) - d.beam) * Math.min(1, dt * 6);
+  d.column.material.uniforms.uOn.value = d.beam; d.column.material.uniforms.uTime.value = t;
+  d.inner.material.opacity = d.open * (0.7 + 0.3 * Math.sin(t * 20)); d.halo.material.opacity = d.beam * 0.5 + (d.snapT > 0 ? 0.6 * d.snapT : 0);
+  d.lights.forEach((l, i) => {
+    const on = d.snapT > 0 ? (Math.floor(t * 10) % 2 === 0) : d.want ? ((Math.floor(t * 12) + i) % 3 === 0) : (Math.floor(t * 2) % 6 === i);
+    l.material.color.set(d.snapT > 0 ? (on ? '#5dff9b' : '#0b3a20') : d.want ? (on ? '#ffb12b' : '#3a2606') : (on ? '#ff3b3b' : '#3a0b0b'));
+  });
+}
+
 function build(id) {
   const L = LOOKS[id] || LOOKS.banshee;
   const g = L.kind === 'gloop' ? buildGloop(L) : L.kind === 'mallow' ? buildMallow(L) : L.kind === 'poo' ? buildPoo(L) : buildHuman(id, L);
@@ -608,6 +691,7 @@ export function createGhostWorld(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha:false, antialias:false, powerPreference:'high-performance' });
   renderer.autoClear = false;
   const scene = new THREE.Scene(); SCENE = scene;
+  const trap = buildTrap(); scene.add(trap);
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 100);
   camera.matrixAutoUpdate = false;
   const BASE = 0.36; // world size of a ghost's head radius at size 1
@@ -629,6 +713,11 @@ export function createGhostWorld(canvas) {
   const world = {
     BASE, fx,
     setNozzle(p) { NOZ.set(p[0], p[1], p[2]); },
+    trapThrow(from, to) { const d = trap.userData; d.from.set(...from); d.to.set(...to); d.t = 0; d.state = 'fly'; trap.visible = true; trap.position.copy(d.from); },
+    trapRecall(to) { const d = trap.userData; d.from.copy(trap.position); d.to.set(...to); d.t = 0; d.state = 'back'; d.want = 0; },
+    trapOpen(on) { trap.userData.want = on ? 1 : 0; },
+    trapSnap() { trap.userData.snapT = 1.1; EVENTS.push('snap'); },
+    trapState() { return trap.userData.state; },
     events() { return EVENTS.splice(0); },
     resize(w, h, DPR, F) {
       W = w; H = h;
@@ -666,6 +755,7 @@ export function createGhostWorld(canvas) {
     render(t) {
       frame++;
       const dt = Math.min(0.05, Math.max(0, t - lastT)); lastT = t;
+      animateTrap(trap, t, dt);
       for (let i = FLY.length - 1; i >= 0; i--) { // marshmallows flying into the tracker
         const f = FLY[i]; f.t += dt; const k = Math.min(1, f.t / 0.65), e = k * k;
         f.m.position.lerpVectors(f.p0, NOZ, e); f.m.scale.copy(f.s0).multiplyScalar(Math.max(0.05, 1 - e * 0.92));
