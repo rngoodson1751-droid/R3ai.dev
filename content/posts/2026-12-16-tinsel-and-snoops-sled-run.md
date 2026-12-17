@@ -22,7 +22,7 @@ The first version used the photo from the front, so the sled looked like it was 
 
 {{embed /games/tinsel-and-snoop-sled-run/ Tinsel and Snoop's Sled Run}}
 
-Tap anywhere to jump. It counts how far they have gone and how many big jumps they land. Start over plays the foil ramp again.
+Tap anywhere to jump, and tap again in the air for a double jump. It counts how far they have gone and how many big jumps they land. Start over plays the foil ramp again.
 
 The whole thing took about fifteen minutes, most of it me walking back to the chair for better pictures. If your elves did something fun tonight, take a picture of them and try it.
 
