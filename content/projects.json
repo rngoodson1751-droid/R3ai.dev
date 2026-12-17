@@ -205,6 +205,23 @@
   {
     "section": "home",
     "kind": "Game",
+    "title": "Tinsel and Snoop's Sled Run",
+    "summary": "Our elves' homemade sled, cut out of a photo, slides down a foil ramp that melts into a snowy hill at night. Tap to jump.",
+    "links": [
+      {
+        "label": "Play",
+        "href": "/games/tinsel-and-snoop-sled-run/"
+      },
+      {
+        "label": "Read the post",
+        "href": "/blog/tinsel-and-snoops-sled-run/"
+      }
+    ],
+    "image": "/shots/tinsel-and-snoop-sled-run.jpg"
+  },
+  {
+    "section": "home",
+    "kind": "Game",
     "title": "River's Rocket Works",
     "summary": "Design a rocket and fly twelve missions, from a first launch to a wormhole. It reads the missions out loud, so a kid can play it.",
     "links": [
