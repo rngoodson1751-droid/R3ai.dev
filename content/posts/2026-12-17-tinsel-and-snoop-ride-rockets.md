@@ -3,7 +3,7 @@ title: Tinsel and Snoop ride rockets around the ceiling fan
 date: 2026-12-17
 section: home
 topics: Family, Using AI
-summary: Last night it was a sled run. Tonight our Elf on the Shelf and Snoop on the Stoop strapped themselves to rockets under the living room ceiling fan, and Clarus turned the photo into a countdown, a liftoff and a flight all the way to a snowy village with a message for River.
+summary: Last night it was a sled run. Tonight our Elf on the Shelf and Snoop on the Stoop strapped themselves to rockets under the living room ceiling fan, and Clarus turned the photo into four videos: a countdown, a liftoff, a trip to a snowy village and a 30 second Christmas adventure past the moon.
 ---
 
 Last night Tinsel and Snoop went [sledding down a foil ramp](/blog/tinsel-and-snoops-sled-run/). Tonight they decided snow was too slow.
@@ -12,7 +12,7 @@ We found them hanging from the living room ceiling fan, each one riding a rocket
 
 ![Snoop on the Stoop and our Elf on the Shelf each riding a homemade rocket, hanging by strings from a lit ceiling fan above the Christmas tree and mantel](/elf-rocket-flight/rockets-photo.jpg)
 
-A photo of two elves hanging on strings is fun. A video of them actually taking off is better. I gave the photo to Clarus, my ChatGPT assistant, and Clarus made three videos from it. All the credit for all three goes to Clarus.
+A photo of two elves hanging on strings is fun. A video of them actually taking off is better. I gave the photo to Clarus, my ChatGPT assistant, and Clarus made four videos from it. All the credit for all four goes to Clarus.
 
 ## Mission briefing
 
@@ -21,7 +21,7 @@ A photo of two elves hanging on strings is fun. A video of them actually taking 
 - **Launch site:** the living room ceiling fan, lights on
 - **Ground support:** the Christmas tree, the mantel garland and one candy cane
 - **Launch window:** after bedtime, before anyone wakes up
-- **Destination:** classified until the grand finale
+- **Destination:** classified until the grand finale (hint: it has a star on top)
 - **Flight director and camera crew:** Clarus
 
 ## T minus 10
@@ -47,17 +47,30 @@ Clarus also made this one from the same photo: the rockets light up, the strings
 
 {{video /elf-rocket-flight/rocket-flight.mp4 /elf-rocket-flight/poster.jpg Tinsel and Snoop's second rocket flight, made by Clarus. 8 seconds, sound on.}}
 
-## Grand finale: the long way home
+## Detour: the snowy village
 
-Clarus saved the best for last. One more countdown, and this time the crew does not stop at the ceiling. They blast out of the living room and into a winter night: northern lights, a full moon, mountains and a little snowy village with a clock tower and a giant lit tree. Then the sky writes a message for the most important person in the house.
+One more countdown, and this time the crew does not stop at the ceiling. They blast out of the living room and into a winter night: northern lights, a full moon, mountains and a little snowy village with a clock tower and a giant lit tree. Then the sky writes a message for the most important person in the house.
 
-{{video /elf-rocket-flight/north-pole-finale.mp4 /elf-rocket-flight/finale-poster.jpg The grand finale, made by Clarus. 15 seconds, sound on, and watch for the message in the sky.}}
+{{video /elf-rocket-flight/north-pole-finale.mp4 /elf-rocket-flight/finale-poster.jpg The snowy village, made by Clarus. 15 seconds, sound on, and watch for the message in the sky.}}
 
 Merry Christmas, River. The elves are watching, and so is Clarus.
 
+## Grand finale: the Christmas adventure
+
+Clarus saved the biggest one for last. Thirty seconds, start to finish:
+
+- The rockets fire up under the fan and the crew does a lap of the living room.
+- The ceiling fan turns into a glowing portal, and they fly straight through it.
+- On the other side: snow, night sky and a full moon. They race across the face of it, trailing red and green.
+- Somewhere out there they pass Santa's sleigh. Professional courtesy.
+- They come down over a snowy village, past a lit cabin, and land right on top of a giant Christmas tree.
+- Fireworks. Arms up. Mission accomplished.
+
+{{video /elf-rocket-flight/christmas-adventure.mp4 /elf-rocket-flight/adventure-poster.jpg Tinsel and Snoop's Christmas adventure, the grand finale, made by Clarus. 30 seconds, sound on.}}
+
 ## Mission status
 
-Both crew members returned safely and were back on their strings by morning, exactly where we left them. Mission control (me) handled hanging two elves from a ceiling fan, which was harder than it looks. Everything that flies in these videos, and the trip to the village, is Clarus's work.
+Both crew members returned safely and were back on their strings by morning, exactly where we left them. Mission control (me) handled hanging two elves from a ceiling fan, which was harder than it looks. Everything that flies in these videos, from the village to the moon to the top of that tree, is Clarus's work.
 
 Tomorrow's mission is classified. Probably because we have not thought of it yet.
 
