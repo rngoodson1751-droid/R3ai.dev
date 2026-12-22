@@ -140,6 +140,23 @@
     ]
   },
   {
+    "kind": "Office design",
+    "status": "In progress",
+    "title": "Upstairs office planner",
+    "summary": "A 3D planner for turning one big empty room into two private glass offices and a shared space, with photo-quality views and a contractor's floor plan.",
+    "section": "work",
+    "links": [
+      {
+        "label": "Try the planner",
+        "href": "/office-planner/"
+      },
+      {
+        "label": "Read the write-up",
+        "href": "/blog/designing-our-new-office/"
+      }
+    ]
+  },
+  {
     "section": "home",
     "kind": "Kitchen",
     "title": "Chef's Choice",
