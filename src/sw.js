@@ -1,7 +1,7 @@
 // Service worker for r3ai.dev. It makes the site installable and lets pages you have already
 // opened, and games you chose to save, work with no connection. The network always wins when
 // it is available, so a published change shows up on the next visit.
-const PAGES = 'r3-pages-v2';   // copies of what you have visited
+const PAGES = 'r3-pages-v3';   // copies of what you have visited (v3 clears saved Google Maps files)
 const SAVED = 'r3-saved';      // games saved on purpose from the games page; never cleared here
 const SHELL = ['/offline/', '/styles.css', '/site.js', '/favicon.svg'];
 
@@ -16,6 +16,9 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request, url = new URL(request.url);
   if (request.method !== 'GET' || !url.protocol.startsWith('http')) return;
+  // Google Maps must always come straight from Google: a saved copy of its loader or its sign-in
+  // check goes stale and Google then refuses the map (the Call Center map broke this way, 23 Dec 2026)
+  if (/(^|\.)maps\.(googleapis|gstatic|google)\.com$/.test(url.hostname)) return;
   if (url.origin === location.origin) {
     if (url.pathname.startsWith('/api/')) return; // the form, the counter and Ask always need the network
     if (request.destination === 'video' || request.headers.has('range')) return; // videos stream in pieces; leave them to the browser
