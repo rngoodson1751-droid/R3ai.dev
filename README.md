@@ -224,3 +224,7 @@ A sales demo for Clarus (4 November 2026): a white Transit 350 High Roof paratra
 ### Council briefing (unlisted)
 
 The LC Transit Mission Control presentation for Councilman Matt Young (20 November 2026), copied from Robert's Claude artifact. It is `worker/private/council-briefing.html`, served read only at `/work/council-briefing/<key>/` through the `UNLISTED` list, with `noindex` in the page and the header. It scales a 1920 by 1080 stage to any screen: arrow keys or swipes change sections, N shows speaker notes, T starts the timer, F goes full screen. It is not linked from anywhere on the site.
+
+### River's Santa Tracker (unlisted)
+
+A Christmas Eve page for River (24 December 2026): `worker/private/santa-tracker.html`, served at `/home/santa-tracker/<key>/` through the `UNLISTED` list, with Santa's and Rudolph's replies in `worker/santa/chat.js`. `CLAUDE.md` has the details.

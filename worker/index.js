@@ -3,6 +3,7 @@
 //   /api/hit       counts a page view: the page address and the day, nothing about the visitor
 //   /api/ask       answers a question from the posts, using Cloudflare Workers AI
 //   /work/<name>/<key>/  unlisted pages: only someone holding the exact link can open them
+//   /home/santa-tracker/<key>/  River's Santa Tracker, the same kind of unlisted page (worker/santa/)
 //   /work/lobby-display/<key>/live  the bus tracker's live data (worker/transit/)
 //   /work/limiting-factor/<key>/api  Limiting Factor's saved data (worker/limits/)
 //   /work/call-center/   the Public Works call center's transit page: City staff only, signed in through Cloudflare Access
@@ -26,6 +27,8 @@ import clarusVan from './private/clarus-van.html';
 import councilBriefing from './private/council-briefing.html';
 import viaCouncil from './private/via-council.html';
 import viaCouncilFv from './private/via-council-fv.html';
+import santaTracker from './private/santa-tracker.html';
+import { santaChat } from './santa/chat.js';
 
 // Unlisted pages. They are not in ./dist, the sitemap, the search or any list on the site. Each one
 // opens only at /work/<name>/<key>/. This file holds the SHA-256 of the key, never the key itself,
@@ -52,6 +55,8 @@ const UNLISTED = {
   // Via-only council briefing for President Craig Marks and Councilman Tommy Bilbo (30 November 2026). Read only.
   'via-council-fv': { keyHash: '7544e0a8b44559b1889f23e986394eefb33b91df42941d327437916bfd6ae955', html: viaCouncilFv },
   'via-council': { keyHash: 'e58501e52421b83a23be029c6ece139056d0cac21103dc44925c324d588ae683', html: viaCouncil },
+  // River's Santa Tracker (24 December 2026), at /home/santa-tracker/<key>/. Its api is Santa's and Rudolph's replies (santa/chat.js); nothing is saved.
+  'santa-tracker': { keyHash: 'fbe02ce98c1cef73d3064e43d4862f8bb16e5aa43981334f75ab677b645c2eed', html: santaTracker, api: santaChat },
 };
 function riderLive(request, env, url, ctx) {
   if (url.searchParams.has('vans') || url.searchParams.has('debug')) return json({ error: 'Not found.' }, 404);
@@ -104,7 +109,7 @@ export default {
     if (url.pathname === '/api/ask') return request.method === 'POST' ? ask(request, env, url) : json({ error: 'Use the page at /ask/ to ask a question.' }, 405, { Allow: 'POST' });
     const cc = url.pathname.match(/^\/work\/call-center(\/live|\/api|\/stops)?(\/?)$/);
     if (cc) return callCenter(request, env, url, ctx, cc);
-    const unlisted = url.pathname.match(/^\/work\/([a-z0-9-]+)\/([a-z0-9]{16,64})(\/live|\/api)?(\/?)$/);
+    const unlisted = url.pathname.match(/^\/(?:work|home)\/([a-z0-9-]+)\/([a-z0-9]{16,64})(\/live|\/api)?(\/?)$/);
     const reading = request.method === 'GET' || request.method === 'HEAD';
     if (unlisted && Object.hasOwn(UNLISTED, unlisted[1]) && (reading || (request.method === 'POST' && unlisted[3] === '/api'))) {
       const page = UNLISTED[unlisted[1]];
