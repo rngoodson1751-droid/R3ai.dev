@@ -114,6 +114,7 @@ Robert Goodson's personal site. Read `README.md` for how content, the build and 
 - The trip is the `S` (stops) and `N` (notes to River) lists in the page, in UTC, and works out its year by itself. From 11:45 pm to 6:00 am Central the page shows only a "go back to sleep" screen, so it never says Santa has come before the presents are out. Keep that.
 - Preview any time with `?at=19:30` (Central; before 9:00 means Christmas morning). Previews save separately from the real night.
 - Replies use Workers AI with rules for a young child: never promise a gift, never threaten the Nice List, send anything that sounds like danger to Mom or Dad. If the AI fails or breaks a rule, the page uses its own written replies (`BACK`). Messages are kept only in that device's browser.
+- Sound: `wake()` marks the page as media so an iPhone's silent switch does not mute it (reported silent on 24 December 2026), and must run inside a tap. Voices are MP3s from Workers AI (`sayIt` in `chat.js`), capped at 5,500 letters a day on the page because the free allowance is shared with the replies; past that, or on failure, it uses the phone's own speech.
 - Rudolph is shown as his glowing red light, on purpose. Do not draw him as any film's character.
 
 ## Design rules

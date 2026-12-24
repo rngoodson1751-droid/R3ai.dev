@@ -121,7 +121,7 @@ nav a svg{width:30px;height:30px}nav a.new svg{color:var(--gold)}
 </svg>
 
 <div class="wrap">
- <header class="top"><b>River's Santa Tracker</b><button class="pill" id="voice" aria-pressed="false">Voices off</button></header>
+ <header class="top"><b>River's Santa Tracker</b><button class="pill" id="voice" aria-pressed="false">Sound off</button></header>
  <div class="cols">
   <section class="stick" id="map" aria-label="Where Santa is">
    <div class="globe"><canvas id="c" role="img" aria-label="A globe showing Santa's sleigh. Drag to spin it."></canvas></div>
@@ -272,20 +272,50 @@ try{D=Object.assign(D,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}};
 
 /* ---------- sound ---------- */
-let ac,voice=false,voices=[];
-const tone=(f,when=0,len=.5,g=.12)=>{if(!voice||!ac)return;const t=ac.currentTime+when;[1,2.76,5.4].forEach((m,i)=>{const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f*m;v.gain.setValueAtTime(g/(1+i*2),t);v.gain.exponentialRampToValueAtTime(.0001,t+len/(1+i*.6));o.connect(v).connect(ac.destination);o.start(t);o.stop(t+len)})};
-const bells=()=>[0,.13,.26,.5,.63,.76].forEach(w=>tone(1900+Math.random()*250,w,.3,.05));
+let ac,out,quietLoop,voice=false,voices=[],playing=null,turn=0;const clips=new Map();
+/* iPhones mute web sound when the silent switch is on, unless the page says it is playing media. A silent looping track covers older ones. */
+const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
+function silence(){const n=8000,b=new Uint8Array(44+n),d=new DataView(b.buffer),w=(o,x)=>[...x].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);b.fill(128,44);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+/* must run inside a tap */
+function wake(){
+ session('playback');
+ if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.connect(ac.destination)}
+ if(ac.state!=='running')ac.resume().catch(()=>{});
+ if(!quietLoop){quietLoop=new Audio(silence());quietLoop.loop=true;quietLoop.setAttribute('playsinline','')}
+ if(quietLoop.paused)quietLoop.play().catch(()=>{});
+}
+document.addEventListener('click',()=>{if(voice)wake()},true);
+const tone=(f,when=0,len=.5,g=.3)=>{if(!voice||!ac)return;const t=ac.currentTime+.03+when;[1,2.76,5.4].forEach((m,i)=>{const o=ac.createOscillator(),v=ac.createGain(),L=len/(1+i*.6);o.frequency.value=f*m;v.gain.setValueAtTime(g/(1+i*2),t);v.gain.exponentialRampToValueAtTime(.0001,t+L);o.connect(v).connect(out);o.start(t);o.stop(t+L)})};
+const bells=()=>[0,.13,.26,.5,.63,.76].forEach(w=>tone(1700+Math.random()*250,w,.35,.2));
 const synth=window.speechSynthesis;
 const getVoices=()=>{voices=synth?synth.getVoices().filter(v=>/^en/i.test(v.lang)):[]};if(synth){getVoices();synth.addEventListener?.('voiceschanged',getVoices)}
-const VO={Santa:[.55,.9],Rudolph:[1.5,1.05],Tinsel:[1.8,1.1],Snoop:[1.15,.95]};
-function speak(who,text,force){
- if(!synth||(!voice&&!force))return;
- synth.cancel();const u=new SpeechSynthesisUtterance(text.replace(/Joyeux Noël/g,'Zhwah-yuh No-ell'));
- const male=/daniel|aaron|arthur|fred|male|david|george|guy|rishi|gordon/i,fem=/samantha|karen|moira|tessa|zira|female|google us/i;
- const v=voices.find(v=>/en-US/i.test(v.lang)&&(who==='Santa'?male.test(v.name)&&!/female/i.test(v.name):fem.test(v.name)))||voices.find(v=>(who==='Santa'?male:fem).test(v.name))||voices.find(v=>/en.US/i.test(v.lang));
- if(v)u.voice=v;u.lang=v?.lang||'en-US';[u.pitch,u.rate]=VO[who]||[1,1];synth.speak(u);
+/* phone voice pitch and rate, then playback speed for the recorded voice (slower is deeper) */
+const VO={Santa:[.55,.9,.9],Rudolph:[1.5,1.05,1.16],Tinsel:[1.8,1.1,1.2],Snoop:[1.15,.95,1.05]};
+/* recorded voices share the free daily allowance with the replies, so stop at a set number of letters a day */
+const DAY=()=>new Date().toISOString().slice(0,10);
+function hush(){turn++;try{playing?.stop()}catch{}playing=null;if(synth&&(synth.speaking||synth.pending))synth.cancel()}
+async function clip(who,text){
+ const k=who+text;if(clips.has(k))return clips.get(k);
+ let used={d:DAY(),n:0};try{const u=JSON.parse(localStorage.getItem('river-santa-voice')||'null');if(u&&u.d===used.d)used=u}catch{}
+ if(used.n+text.length>5500)return null;
+ const c=new AbortController(),tm=setTimeout(()=>c.abort(),9000);
+ try{const r=await fetch('api',{method:'POST',headers:{'content-type':'application/json'},signal:c.signal,body:JSON.stringify({say:text,who})});if(!r.ok)return null;
+  const kept=r.headers.get('x-kept'),raw=await r.arrayBuffer(),buf=await new Promise((y,n)=>{const p=ac.decodeAudioData(raw,y,n);p?.then?.(y,n)});
+  if(!kept){used.n+=text.length;try{localStorage.setItem('river-santa-voice',JSON.stringify(used))}catch{}}clips.set(k,buf);return buf}catch{return null}finally{clearTimeout(tm)}
 }
-function setVoice(on){voice=on;if(on){ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}else synth?.cancel();$('voice').textContent=on?'Voices on':'Voices off';$('voice').setAttribute('aria-pressed',on)}
+async function speak(who,text,force){
+ if(!voice&&!force)return;if(!ac)wake();else if(force)wake();
+ hush();const mine=turn,buf=await clip(who,text);if(mine!==turn)return;
+ if(buf&&ac.state==='running'){const s=ac.createBufferSource(),v=ac.createGain();s.buffer=buf;s.playbackRate.value=(VO[who]||[1,1,1])[2];v.gain.value=1.5;s.connect(v).connect(out);s.start();playing=s;return}
+ phoneVoice(who,text);
+}
+function phoneVoice(who,text){
+ if(!synth)return;const u=window._u=new SpeechSynthesisUtterance(text.replace(/Joyeux Noël/g,'Zhwah-yuh No-ell'));
+ const male=/daniel|arthur|david|george|guy|rishi|gordon/i,fem=/samantha|karen|moira|tessa|zira|google us/i;
+ const v=voices.find(v=>/en.US/i.test(v.lang)&&(who==='Santa'?male:fem).test(v.name))||voices.find(v=>(who==='Santa'?male:fem).test(v.name));
+ if(v)u.voice=v;u.lang=v?.lang||'en-US';[u.pitch,u.rate]=VO[who]||[1,1];synth.resume();synth.speak(u);
+}
+function setVoice(on){voice=on;if(on)wake();else{hush();quietLoop?.pause()}$('voice').textContent=on?'Sound on':'Sound off';$('voice').setAttribute('aria-pressed',on)}
 $('voice').onclick=()=>{setVoice(!voice);if(voice){bells();speak('Santa','Ho ho ho! I can hear you now, River.')}};
 
 /* ---------- news ---------- */
@@ -388,15 +418,15 @@ async function send(x){
 }
 $('form').onsubmit=e=>{e.preventDefault();const x=$('text').value;if(busy)return;$('text').value='';$('hint').textContent='';send(x)};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(SR){let rec;$('mic').hidden=false;$('mic').onclick=()=>{if(rec){rec.stop();return}synth?.cancel();rec=new SR();rec.lang='en-US';rec.interimResults=true;$('mic').classList.add('on');$('hint').textContent='Listening. Talk to '+NAME[to]+'!';let heard='';
+if(SR){let rec;$('mic').hidden=false;$('mic').onclick=()=>{if(rec){rec.stop();return}hush();quietLoop?.pause();session('auto');rec=new SR();rec.lang='en-US';rec.interimResults=true;$('mic').classList.add('on');$('hint').textContent='Listening. Talk to '+NAME[to]+'!';let heard='';
  rec.onresult=e=>{heard=[...e.results].map(r=>r[0].transcript).join('');$('text').value=heard};
  rec.onerror=()=>{$('hint').textContent='I could not hear that. Try again, or type it.'};
- rec.onend=()=>{rec=null;$('mic').classList.remove('on');if(heard){$('hint').textContent='';$('text').value='';send(heard)}else if(/^Listening/.test($('hint').textContent))$('hint').textContent='I could not hear that. Try again, or type it.'};
+ rec.onend=()=>{rec=null;if(voice){session('playback');quietLoop?.play().catch(()=>{});ac?.resume()}$('mic').classList.remove('on');if(heard){$('hint').textContent='';$('text').value='';send(heard)}else if(/^Listening/.test($('hint').textContent))$('hint').textContent='I could not hear that. Try again, or type it.'};
  try{rec.start()}catch{rec=null;$('mic').classList.remove('on')}}}
 
 /* ---------- words under the globe ---------- */
 function words(){
- const t=now(),s=status(t);$('night').hidden=s.mode!=='night';if(s.mode==='night'){$('start').hidden=true;$('toast').hidden=true;synth?.cancel()}
+ const t=now(),s=status(t);$('night').hidden=s.mode!=='night';if(s.mode==='night'){$('start').hidden=true;$('toast').hidden=true;if(voice)setVoice(false)}
  let h,v1,v2,v3,l1="miles from River's house",l2='presents delivered',l3;
  if(s.mode==='live'){h=s.fly>0?'Santa is flying to '+s.b.n:'Santa is in '+s.a.n;v1=miles(s).toLocaleString();v2=short(presents(t));
   if(s.b.t>HIDE){v3='Shhh';l3='secret stops next'}else{const m=Math.max(1,Math.ceil((s.b.t-t)/6e4));v3=m>90?Math.round(m/60)+' hours':m+' min';l3='until '+s.b.n}}

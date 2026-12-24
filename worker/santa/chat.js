@@ -17,7 +17,7 @@ const PROMISE = /\b(i(?:'ll| will)|we(?:'ll| will)|i(?:'m| am) going to) (?:defi
 
 const SHARED = `You are writing one short radio reply on Christmas Eve to River, a kind and clever boy in early elementary school. His family set up this page for him.
 Rules:
-- One to three short sentences a young child understands when it is read aloud. Warm, funny and specific to what River just said. Answer his actual question or request first.
+- One or two short sentences a young child understands when it is read aloud. Warm, funny and specific to what River just said. Answer his actual question or request first.
 - He loves outer space, drawing comics and learning French at school. Mention one only when it truly fits. Two elves, Tinsel and Snoop, stay at his house.
 - If he asks for a present, say you heard it, or that it is noted on the list. Never promise he will get it and never say what is in the sleigh. For anything big, alive or costly, say that is one to talk over with Mom and Dad.
 - Never say he is naughty or might miss Christmas. Never use fear, guilt or threats. Mistakes are fine; trying again is what counts.
@@ -38,6 +38,7 @@ export async function santaChat(request, env, url) {
   if (origin && origin !== url.origin) return json({ error: 'Not found.' }, 403);
   let data;
   try { data = JSON.parse((await request.text()).slice(0, 8000)); } catch { return json({ error: 'unreadable' }, 400); }
+  if (data?.say) return sayIt(data, env, url);
   const to = data?.to === 'rudolph' ? 'rudolph' : 'santa';
   const text = clean(data?.text, 300);
   if (!text) return json({ error: 'empty' }, 400);
@@ -71,4 +72,25 @@ export async function santaChat(request, env, url) {
     } catch (e) { console.error('santa model failed', model, e); }
   }
   return json({ error: 'no reply' }, 503);
+}
+
+// Spoken lines, as MP3, so sound does not depend on the phone's built-in speech (which the silent switch can mute).
+// Each line is kept at Cloudflare's edge, so hearing it again costs nothing. The page limits how much it asks for in a day,
+// because voices and replies share one free daily allowance.
+const SPEAKER = { Santa: 'zeus', Rudolph: 'orpheus', Tinsel: 'stella', Snoop: 'perseus' };
+async function sayIt(data, env, url) {
+  const text = clean(data.say, 480), speaker = SPEAKER[data.who] || 'zeus';
+  if (!text || !env.AI) return json({ error: 'no voice' }, 503);
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${speaker}:${text}`)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const key = new Request(`${url.origin}/__santa-voice/${hash}.mp3`);
+  try {
+    const kept = await caches.default.match(key);
+    if (kept) return new Response(kept.body, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'no-store', 'x-kept': '1' } });
+    const out = await env.AI.run('@cf/deepgram/aura-1', { text, speaker, encoding: 'mp3' }, { returnRawResponse: true });
+    if (!out.ok) throw new Error(`voice ${out.status}`);
+    const audio = await out.arrayBuffer();
+    if (audio.byteLength < 800) throw new Error('voice came back empty');
+    await caches.default.put(key, new Response(audio, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'public, max-age=172800' } }));
+    return new Response(audio, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' } });
+  } catch (e) { console.error('santa voice failed', e); return json({ error: 'no voice' }, 503); }
 }
