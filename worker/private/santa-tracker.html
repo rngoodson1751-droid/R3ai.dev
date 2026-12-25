@@ -173,78 +173,78 @@ const fmt=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}
 
 /* ---------- the trip. Times are UTC; most stops are at or near midnight there. d, h, m, place, lat, lon, who, news ---------- */
 const S=[
-[24,10,0,'Kiritimati Island',1.9,-157.4,'Santa','First stop! Christmas starts on this little island in the Pacific Ocean. The reindeer landed right on the beach.'],
-[24,11,0,'Auckland',-36.8,174.8,'Santa','It is summer here in New Zealand. I had to unbutton my big red coat.'],
-[24,12,0,'Fiji',-17.8,178,'Tinsel','Snoop tried to fit a whole coconut in the sleigh. It did not fit.'],
-[24,13,0,'Sydney',-33.9,151.2,'Santa','We flew right over the Opera House. A koala was awake and gave us a slow little wave.'],
-[24,14,0,'Brisbane',-27.5,153,'Snoop','I counted kangaroos from the air. I got to twelve, then they all bounced.'],
-[24,15,0,'Tokyo',35.7,139.7,'Santa','So many lights! Tokyo looks like a whole sky full of stars, only on the ground.'],
-[24,15,40,'Seoul',37.6,127,'Tinsel','It is snowing in Seoul. I caught a snowflake on my nose.'],
-[24,16,10,'Manila',14.6,121,'Santa','People here hang bright star lanterns for Christmas. They helped us find every roof.'],
-[24,16,40,'Hong Kong',22.3,114.2,'Snoop','The buildings are so tall that we had to fly UP to get to the roofs.'],
-[24,17,10,'Bangkok',13.8,100.5,'Santa','Nice and warm tonight. The reindeer had a big drink of water.'],
-[24,18,0,'Kathmandu',27.7,85.3,'Santa','We passed the tallest mountains on Earth. I am wearing two pairs of socks.'],
-[24,18,40,'Mumbai',19.1,72.9,'Tinsel','Somebody left us a sweet treat. Santa shared it. Mostly.'],
-[24,19,15,'Maldives',3.2,73.2,'Snoop','Tiny islands everywhere! Santa landed on one so small the sleigh hung off both sides.'],
-[24,20,0,'Dubai',25.2,55.3,'Santa','We flew past the tallest building in the world. Rudolph looked in a window and somebody\'s cat looked back.'],
-[24,20,40,'Madagascar',-18.9,47.5,'Tinsel','A lemur borrowed my hat. We are talking it over.'],
-[24,21,10,'Nairobi',-1.3,36.8,'Santa','I saw giraffes sleeping under the stars. We flew extra quietly.'],
-[24,21,45,'Istanbul',41,29,'Snoop','This city sits on two continents. I put one foot on each. Well, almost.'],
-[24,22,10,'Cairo',30,31.2,'Santa','The pyramids make wonderful landing markers. Nice and pointy, so we do not land on them.'],
-[24,22,35,'Cape Town',-33.9,18.4,'Tinsel','A penguin on the beach saluted us. I saluted back.'],
-[24,22,55,'Helsinki',60.2,24.9,'Santa','Lots of snow here, just like home. The reindeer did a happy dance.'],
-[24,23,10,'Rome',41.9,12.5,'Santa','Buon Natale from Italy! That is how you say Merry Christmas here.'],
-[24,23,22,'Berlin',52.5,13.4,'Snoop','The whole city smells like gingerbread. I may move here.'],
-[24,23,34,'Oslo',59.9,10.8,'Santa','Clear sky, soft snow, and the whole town smells like pine trees. What a great stop!'],
-[24,23,46,'Paris',48.9,2.4,'Santa','Joyeux Noël, River! We flew all the way around the Eiffel Tower. Can you say it back in French?'],
-[24,23,58,'Madrid',40.4,-3.7,'Tinsel','Feliz Navidad from Spain! Santa got a crumb in his beard. It has been there since Rome.'],
-[25,0,10,'London',51.5,-0.1,'Santa','The big clock went bong just as we landed. Snoop jumped into my present bag.'],
-[25,0,22,'Edinburgh',56,-3.2,'Snoop','There is a castle up on a rock! I asked Santa if we could live in it. He said maybe after work.'],
-[25,0,34,'Dublin',53.3,-6.3,'Santa','A little rain in Ireland. Rudolph\'s nose lit up the raindrops like tiny red marbles.'],
-[25,0,46,'Lisbon',38.7,-9.1,'Santa','Last stop before the big ocean. I packed snacks.'],
-[25,1,0,'Canary Islands',28.1,-15.4,'Tinsel','We flew over a volcano. It was asleep too.'],
-[25,1,14,'Dakar',14.7,-17.4,'Santa','Warm sea wind in Senegal. The reindeer are flying with their ears back and big smiles.'],
-[25,1,28,'Cape Verde',15,-23.5,'Snoop','I saw a turtle swimming in the moonlight. I named him Gary.'],
-[25,1,42,'Reykjavik',64.1,-21.9,'Santa','Green lights are dancing in the sky over Iceland. River, you would want to draw this one.'],
-[25,1,56,'Nuuk',64.2,-51.7,'Santa','Greenland is mostly ice. We parked the sleigh and it kept sliding. Whoops!'],
-[25,2,10,'the Atlantic Ocean',20,-42,'Tinsel','Nothing but water below us. Santa is delivering to the sailors on their ships.'],
-[25,2,24,'Rio de Janeiro',-22.9,-43.2,'Santa','Feliz Natal from Brazil! It is so warm that my candy canes are getting bendy.'],
-[25,2,38,'São Paulo',-23.6,-46.6,'Snoop','So many chimneys. Wait, those are not chimneys. How are we getting in? Santa says: magic.'],
-[25,2,52,'Buenos Aires',-34.6,-58.4,'Santa','People here were watching fireworks for Christmas. The reindeer liked the gold ones best.'],
-[25,3,6,'Santiago',-33.4,-70.7,'Santa','We hopped over the Andes mountains. What a jump! Good job, reindeer.'],
-[25,3,20,'the Amazon rainforest',-3.1,-60,'Tinsel','A sloth said hello. It took nine minutes.'],
-[25,3,34,'Lima',-12,-77,'Snoop','I met an alpaca. We have the same hair.'],
-[25,3,48,'Caracas',10.5,-66.9,'Santa','Halfway across the Americas, and the present bag is getting lighter. My back says thank you.'],
-[25,4,2,'San Juan',18.5,-66.1,'Santa','Little frogs are singing in Puerto Rico. They sound like tiny sleigh bells.'],
-[25,4,16,'Bermuda',32.3,-64.8,'Tinsel','Pink sand! I put some in my pocket. Now there is sand in everything.'],
-[25,4,30,'Halifax',44.6,-63.6,'Santa','Hello, Canada! We followed the lighthouse all the way in.'],
-[25,4,44,'Quebec City',46.8,-71.2,'Santa','Everyone here speaks French, River. Joyeux Noël! You would fit right in.'],
-[25,4,58,'New York City',40.7,-74,'Santa','We waved to the Statue of Liberty. Her torch and Rudolph\'s nose make a good team.'],
-[25,5,12,'Washington, D.C.',38.9,-77,'Snoop','I tried to sit in the big Abraham Lincoln chair. It was taken.'],
-[25,5,26,'Atlanta',33.7,-84.4,'Santa','Hello, Georgia! Somebody left the reindeer a whole bowl of carrots. Best stop ever, says Blitzen.'],
-[25,6,0,'North America',39,-96,'Santa','So many stops, so many cookies! The reindeer flew their very best.'],
-[25,8,0,'Los Angeles',34,-118.2,'Tinsel','We could smell the ocean and somebody\'s cookies.'],
-[25,9,0,'Anchorage',61.2,-149.9,'Santa','A moose was standing in the road in Alaska. We let him go first.'],
-[25,10,0,'Honolulu',21.3,-157.9,'Snoop','Last stop! Santa said aloha and put his feet in the sea.'],
-[25,11,30,'the North Pole',89,0,'Santa','Home again! The reindeer are eating carrots, my boots are off, and Mrs. Claus made cocoa. Merry Christmas, River. Thank you for all your help tonight.'],
+[24,10,0,'Kiritimati Island',1.9,-157.4,'Santa','Ho ho ho! We\'re off! Our first stop is Kiritimati Island in the Pacific Ocean, where Christmas begins.'],
+[24,11,0,'Auckland',-36.8,174.8,'Santa','Merry Christmas, New Zealand! It\'s summer here, so the reindeer are enjoying the warm breeze.'],
+[24,12,0,'Fiji',-17.8,178,'Rudolph','Hi River, it\'s Rudolph! The ocean below us is sparkling in the moonlight.'],
+[24,13,0,'Sydney',-33.9,151.2,'Santa','Greetings from Australia! We flew right over the Sydney Opera House. What a beautiful sight.'],
+[24,14,0,'Brisbane',-27.5,153,'Rudolph','I can see kangaroos bouncing down below! I think they\'re saying Merry Christmas.'],
+[24,15,0,'Tokyo',35.7,139.7,'Santa','Merry Christmas from Tokyo, Japan! The city lights are glowing like a field of stars.'],
+[24,15,40,'Seoul',37.6,127,'Santa','It\'s snowing in Seoul, Korea. Snow always makes me feel right at home.'],
+[24,16,10,'Manila',14.6,121,'Santa','In the Philippines, families hang bright star lanterns for Christmas. They are lovely to fly over.'],
+[24,16,40,'Hong Kong',22.3,114.2,'Rudolph','Hong Kong has so many tall buildings! My nose is lighting the way.'],
+[24,17,10,'Bangkok',13.8,100.5,'Santa','A warm hello from Thailand! The reindeer stopped for a nice cool drink of water.'],
+[24,18,0,'Kathmandu',27.7,85.3,'Santa','We just flew past Mount Everest, the tallest mountain on Earth. I\'m glad I wore my warm coat!'],
+[24,18,40,'Mumbai',19.1,72.9,'Santa','Merry Christmas, India! The streets are full of twinkling lights.'],
+[24,19,15,'Maldives',3.2,73.2,'Rudolph','We\'re over the Maldives, lots of tiny islands in a bright blue sea!'],
+[24,20,0,'Dubai',25.2,55.3,'Santa','We flew by the tallest building in the world here in Dubai. It\'s even taller than my workshop!'],
+[24,20,40,'Madagascar',-18.9,47.5,'Santa','Hello, Madagascar! This island is home to lemurs, with the most wonderful long tails.'],
+[24,21,10,'Nairobi',-1.3,36.8,'Santa','Merry Christmas, Kenya! We saw giraffes and elephants below us in the moonlight.'],
+[24,21,45,'Istanbul',41,29,'Santa','Istanbul is a city on two continents, Europe and Asia. We visited both!'],
+[24,22,10,'Cairo',30,31.2,'Santa','Greetings from Egypt! The pyramids look amazing from up here in the sky.'],
+[24,22,35,'Cape Town',-33.9,18.4,'Rudolph','Cape Town, South Africa! I spotted penguins down on the beach.'],
+[24,22,55,'Helsinki',60.2,24.9,'Santa','There\'s plenty of snow in Finland tonight. The reindeer love it here.'],
+[24,23,10,'Rome',41.9,12.5,'Santa','Buon Natale from Italy! That\'s how they say Merry Christmas in Rome.'],
+[24,23,22,'Berlin',52.5,13.4,'Santa','Frohe Weihnachten from Germany! The Christmas markets smell like gingerbread.'],
+[24,23,34,'Oslo',59.9,10.8,'Santa','Merry Christmas from Norway! The snowy hills here are perfect for reindeer.'],
+[24,23,46,'Paris',48.9,2.4,'Santa','Joyeux Noël, River! We\'re flying over the Eiffel Tower in Paris. Can you say it back to me in French?'],
+[24,23,58,'Madrid',40.4,-3.7,'Santa','Feliz Navidad from Spain! The present bag is getting lighter, and the reindeer are flying strong.'],
+[25,0,10,'London',51.5,-0.1,'Santa','Happy Christmas from London! We heard Big Ben ring as we flew by.'],
+[25,0,22,'Edinburgh',56,-3.2,'Santa','Hello from Scotland! There\'s a big castle on a hill in Edinburgh.'],
+[25,0,34,'Dublin',53.3,-6.3,'Rudolph','It\'s rainy over Ireland, but my nose is shining bright, so we can see just fine.'],
+[25,0,46,'Lisbon',38.7,-9.1,'Santa','Merry Christmas, Portugal! Next we fly across the big Atlantic Ocean.'],
+[25,1,0,'Canary Islands',28.1,-15.4,'Santa','We\'re over the Canary Islands. The ocean is calm and the stars are bright.'],
+[25,1,14,'Dakar',14.7,-17.4,'Santa','Merry Christmas, Senegal! The warm ocean breeze feels lovely.'],
+[25,1,28,'Cape Verde',15,-23.5,'Rudolph','Island hopping in Cape Verde! I can see sea turtles swimming in the moonlight.'],
+[25,1,42,'Reykjavik',64.1,-21.9,'Santa','Hello from Iceland! Green northern lights are dancing across the sky. River, that would make a great comic drawing.'],
+[25,1,56,'Nuuk',64.2,-51.7,'Santa','Greenland is covered in ice and snow. It reminds me of home at the North Pole.'],
+[25,2,10,'the Atlantic Ocean',20,-42,'Santa','We\'re flying over the Atlantic Ocean, bringing presents to the sailors on their ships.'],
+[25,2,24,'Rio de Janeiro',-22.9,-43.2,'Santa','Feliz Natal from Brazil! It\'s summertime here, and the beaches are beautiful.'],
+[25,2,38,'São Paulo',-23.6,-46.6,'Santa','São Paulo is a huge city, and every light is twinkling for Christmas.'],
+[25,2,52,'Buenos Aires',-34.6,-58.4,'Santa','Feliz Navidad, Argentina! There are Christmas fireworks here, and the reindeer love the gold ones.'],
+[25,3,6,'Santiago',-33.4,-70.7,'Rudolph','We flew right over the Andes mountains! That was a big climb, but the team did great.'],
+[25,3,20,'the Amazon rainforest',-3.1,-60,'Santa','We\'re over the Amazon, the biggest rainforest in the world. Everything is so green!'],
+[25,3,34,'Lima',-12,-77,'Santa','Merry Christmas, Peru! We waved to the alpacas in the mountains.'],
+[25,3,48,'Caracas',10.5,-66.9,'Santa','Hello, Venezuela! We\'re about halfway across the Americas now.'],
+[25,4,2,'San Juan',18.5,-66.1,'Santa','Feliz Navidad, Puerto Rico! The little coquí frogs are singing tonight.'],
+[25,4,16,'Bermuda',32.3,-64.8,'Santa','Greetings from Bermuda, where the beaches have pink sand!'],
+[25,4,30,'Halifax',44.6,-63.6,'Santa','Hello, Canada! We followed the lighthouses along the coast.'],
+[25,4,44,'Quebec City',46.8,-71.2,'Santa','Joyeux Noël, Québec! Everyone here speaks French, just like you\'re learning at school, River.'],
+[25,4,58,'New York City',40.7,-74,'Santa','Merry Christmas, New York City! The big tree and all the city lights look wonderful.'],
+[25,5,12,'Washington, D.C.',38.9,-77,'Santa','We flew over the Washington Monument in our nation\'s capital.'],
+[25,5,26,'Atlanta',33.7,-84.4,'Santa','Hello, Georgia! We\'re getting close to the Gulf Coast now.'],
+[25,6,0,'North America',39,-96,'Santa','What a busy night across America! The reindeer flew their very best.'],
+[25,8,0,'Los Angeles',34,-118.2,'Santa','Merry Christmas, California! We can see the Pacific Ocean again.'],
+[25,9,0,'Anchorage',61.2,-149.9,'Santa','Hello, Alaska! We saw a moose standing in the snow.'],
+[25,10,0,'Honolulu',21.3,-157.9,'Rudolph','Mele Kalikimaka from Hawaii! That\'s Merry Christmas in Hawaiian.'],
+[25,11,30,'the North Pole',89,0,'Santa','We\'re home at the North Pole! The reindeer are resting and having their carrots. Merry Christmas, River, and thank you for all your help!'],
 ].map(([d,h,m,n,lat,lon,who,text])=>({t:U(d,h,m),n,lat,lon,who,text}));
 
 /* notes between stops. k: room or deer makes it a request for River */
 const N=[
-[24,16,25,'Santa','River, good morning from the sleigh! Your first job is the living room. Can you help keep it tidy for me today?','room'],
-[24,19,40,'Santa','The team has flown a long way already. River, please send the reindeer some good vibes!','deer'],
-[24,21,30,'Santa','Living room check, River! Is the floor clear? My boots are very big and I cannot see my own toes.','room'],
-[24,23,16,'Rudolph','River, it is Rudolph! It got cloudy over the mountains. Can you send us some good vibes?','deer'],
-[24,23,52,'Santa','River, will you be my living room helper? A tidy room keeps my boots from going crunch on a toy.','room'],
-[25,0,16,'Rudolph','Dasher is getting tired and Comet needs a giggle. Please send good vibes to the whole team, River!','deer'],
-[25,0,40,'Tinsel','News flash! We just waved at the Space Station. An astronaut would see our red light zooming by.'],
-[25,1,7,'Santa','Quick living room check, River. Did any toys sneak back out? They do that to me at the workshop.','room'],
-[25,1,35,'Rudolph','We are about to cross a lot of cold ocean. Good vibes, please! They keep our hooves warm.','deer'],
-[25,2,3,'Santa','River, pajamas and toothbrush time is coming soon. I brush my teeth too. The beard makes it tricky.'],
-[25,2,17,'Santa','Last living room check before bed, River. One more look, and my landing spot will be ready.','room'],
-[25,2,45,'Rudolph','One more big push of good vibes before you sleep, River? We still have a lot of the Nice List to visit!','deer'],
-[25,3,0,'Santa','It is almost bedtime at your house, River. Thank you for being such a great helper today. Merry Christmas, and good night!'],
-[25,4,37,'Santa','The reindeer say good night, River! Merry Christmas from the whole team.'],
+[24,16,25,'Santa','Good morning, River! Will you be my helper today? Please help keep the living room nice and tidy for Christmas.','room'],
+[24,19,40,'Santa','The reindeer have flown a long way already. River, please send them some good vibes!','deer'],
+[24,21,30,'Santa','How is the living room looking, River? A tidy room makes Christmas morning extra special.','room'],
+[24,23,16,'Rudolph','Hi River, it\'s Rudolph! We\'re flying through some clouds. Can you send us some good vibes?','deer'],
+[24,23,52,'Santa','River, will you be my living room helper again? Let\'s get it nice and tidy for Christmas.','room'],
+[25,0,16,'Rudolph','Dasher and Comet are getting a little tired. Please send good vibes to the whole team, River!','deer'],
+[25,0,40,'Rudolph','Space news, River! We spotted the International Space Station passing high above us.'],
+[25,1,7,'Santa','Quick check, River! Is the living room still tidy? Thank you for being such a big help.','room'],
+[25,1,35,'Rudolph','Next we cross the big Atlantic Ocean. Good vibes, please! They help us fly fast.','deer'],
+[25,2,3,'Santa','It\'s almost time for pajamas and brushing teeth, River. Even Santa brushes his teeth!'],
+[25,2,17,'Santa','One last living room check before bedtime, River. Thank you for helping so much today!','room'],
+[25,2,45,'Rudolph','One more big push of good vibes before bedtime, River? We still have lots of the Nice List to visit!','deer'],
+[25,3,0,'Santa','Time for bed, River. Thank you for being such a wonderful helper today. Merry Christmas, and good night!'],
+[25,4,37,'Rudolph','Good night, River! Merry Christmas from all the reindeer.'],
 ].map(([d,h,m,who,text,k])=>({t:U(d,h,m),who,text,k}));
 const NEWS=[...S.map(s=>({...s,stop:1})),...N].sort((a,b)=>a.t-b.t);
 
@@ -270,6 +270,7 @@ const KEY='river-santa-'+YEAR+(at?'-preview':'');
 let D={room:[],doneAt:0,deer:{},chat:{santa:[],rudolph:[]}};
 try{D=Object.assign(D,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}};
+if(D.v!==2){D.chat={santa:[],rudolph:[]};D.v=2;save()}
 
 /* ---------- sound ---------- */
 let ac,out,quietLoop,voice=false,voices=[],playing=null,turn=0;const clips=new Map();
@@ -292,9 +293,9 @@ const getVoices=()=>{voices=synth?synth.getVoices().filter(v=>/^en/i.test(v.lang
 /* phone voice pitch and rate, then playback speed for the recorded voice (slower is deeper) */
 const VO={Santa:[1,1.02,1],Rudolph:[1.5,1.05,1.16],Tinsel:[1.8,1.1,1.2],Snoop:[1.15,.95,1.05]};
 /* recorded voices share the free daily allowance with the replies, so stop at a set number of letters a day */
-let pick='atlas';try{pick=localStorage.getItem('river-santa-pick')||pick}catch{}
-/* computer voices make a mess of ho ho ho, so it is shown but not spoken */
-const spoken=x=>{x=x.replace(/\bho,? ho,? ho\b[!,.]*\s*/gi,'').trim();return x?x[0].toUpperCase()+x.slice(1):'Merry Christmas!'};
+let pick='draco';try{pick=localStorage.getItem('river-santa-pick2')||pick}catch{}
+/* written so the voice gives three even laughs */
+const spoken=x=>{return x.replace(/\bho,? ho,? ho\b[!,.]*/gi,'Ho, ho, ho!')};
 const DAY=()=>new Date().toISOString().slice(0,10);
 function hush(){turn++;try{playing?.stop()}catch{}playing=null;if(synth&&(synth.speaking||synth.pending))synth.cancel()}
 async function clip(who,text){
@@ -319,7 +320,7 @@ function phoneVoice(who,text){
  if(v)u.voice=v;u.lang=v?.lang||'en-US';[u.pitch,u.rate]=VO[who]||[1,1];synth.resume();synth.speak(u);
 }
 function setVoice(on){voice=on;if(on)wake();else{hush();quietLoop?.pause()}$('voice').textContent=on?'Sound on':'Sound off';$('voice').setAttribute('aria-pressed',on)}
-$('voice').onclick=()=>{setVoice(!voice);if(voice){bells();speak('Santa','Ho ho ho! I can hear you now, River.')}};
+$('voice').onclick=()=>{setVoice(!voice);if(voice){bells();speak('Santa','Ho ho ho! Hello, River! I can hear you now.')}};
 
 /* ---------- news ---------- */
 let shown=5,last=null,toastT;
@@ -340,10 +341,10 @@ function toast(b,x){const o=$('toast');o.replaceChildren(el('b','',b),document.c
 $('toast').onclick=()=>$('toast').hidden=true;
 
 /* ---------- living room ---------- */
-const JOBS=['Put the toys in their homes','Stack up the books','Fold the blankets','Clear the floor for big boots','Save a spot for cookies'];
-const YAY=['Wonderful! My boots thank you.','Nice stacking, River!','So cozy. Good folding!','Now I can see where to land!','Cookies! You know me so well.'];
-const FIRST='River, will you help me keep the living room clean tonight? My boots are huge, and I always step on the squeaky toy!';
-const THANKS='Ho ho ho! The living room looks ready. Thank you, River. You are a first-class Santa helper!';
+const JOBS=['Put the toys away','Stack up the books','Fold the blankets','Pick up the floor','Help set out milk and cookies'];
+const YAY=['Great job, River!','Nice stacking!','So neat and cozy!','The floor looks great!','Thank you! Milk and cookies are my favorite.'];
+const FIRST='River, will you help me keep the living room nice and tidy for Christmas? Every Santa needs a good helper!';
+const THANKS='Ho ho ho! The living room looks wonderful. Thank you, River. You are a first-class Santa helper!';
 let askText=FIRST;
 function requests(){
  const r=past(now()).filter(n=>n.k==='room').at(-1);
@@ -379,28 +380,28 @@ function drawDeer(){const p=Math.round(team());if(p<80)full=false;$('meter').fir
 /* ---------- radio ---------- */
 let to='santa',busy=false;
 const NAME={santa:'Santa',rudolph:'Rudolph'};
-const HELLO={santa:'Ho ho ho, hello River! This is Santa. What would you like to ask me?',rudolph:'Hi River! It is Rudolph, way up at the front. What do you want to know?'};
+const HELLO={santa:'Ho ho ho! Hello, River! This is Santa. What would you like to ask me?',rudolph:"Hi River! It's Rudolph, up at the front of the sleigh. What do you want to know?"};
 const CHIPS={santa:['Can I ask for a present?','What is your favorite cookie?','Am I on the Nice List?','Can you see space from up there?'],rudolph:['Is it cold up there?','What do you like to eat?','How does your nose glow?','Can you do a loop for me?']};
 /* used when the live reply cannot get through */
 const BACK={santa:[
- [/nice list|naughty|good boy|been good/i,'I see a boy who helps, tries hard and makes people smile. That is what the Nice List is all about, River.'],
- [/cookie|milk|eat|hungry|snack/i,'Chocolate chip is hard to beat, but I have never met a cookie I did not like. Ho ho ho!'],
- [/space|star|moon|planet|alien|rocket/i,'From up here the stars look close enough to touch. I always wave at the Moon, just in case somebody waves back.'],
- [/where|how far|when|coming/i,'We are flying as fast as we can! Peek at your globe to see where we are. Mom and Dad know all about the bedtime plan.'],
- [/clean|living room|tidy|toys? (up|away)/i,'Thank you for helping with the living room, River. My big boots will be very happy.'],
- [/please|want|wish|present|gift|can i|may i|bring|get me/i,'I heard you, River, and I have noted it down. Thank you for asking so nicely. Tell Mom and Dad about it too, all right?'],
- [/love|thank|merry|hi|hello|hey/i,'Merry Christmas, River! The reindeer all jingled their bells when you called!'],
- [/./,'Ho ho ho! What a good thing to tell me, River. I am going to think about that all the way to the next rooftop.']],
+ [/nice list|naughty|good boy|been good/i,'You are a kind and helpful boy, River. That is what the Nice List is all about.'],
+ [/cookie|milk|eat|hungry|snack/i,'Chocolate chip cookies are my favorite, with a nice glass of milk. Ho ho ho!'],
+ [/space|star|moon|planet|alien|rocket/i,'Up here the stars are bright and beautiful. I always wave to the Moon as we fly by.'],
+ [/where|how far|when|coming/i,"We're flying as fast as we can! Look at the globe to see where we are right now."],
+ [/clean|living room|tidy|toys? (up|away)/i,"Thank you for helping with the living room, River. You're a wonderful helper."],
+ [/please|want|wish|present|gift|can i|may i|bring|get me/i,"I heard you, River, and I've written it down. Be sure to tell Mom and Dad too!"],
+ [/love|thank|merry|hi|hello|hey/i,"Merry Christmas, River! It's so nice to hear from you."],
+ [/./,'Ho ho ho! Thank you for telling me, River. Merry Christmas!']],
 rudolph:[
- [/how fast|where|how far|when/i,'Faster than a rocket when the good vibes are full! Peek at your globe to see where we are right now.'],
- [/nose|glow|red|light/i,'It just glows! When I feel happy it gets even brighter. Right now it is very, very bright.'],
- [/eat|carrot|food|hungry/i,'Carrots! Crunchy ones. Blitzen likes the green tops, so we share.'],
- [/cold|snow|warm|cloud/i,'It is chilly up here, but my fur is thick and good vibes keep my hooves warm.'],
- [/loop|trick|jump|fast|race|fly/i,'Hold on, Santa! Wheee! That was a loop for you, River. Dancer giggled the whole way around.'],
- [/tired|sleep|vibe|power/i,'Good vibes really help! When you tap our pictures, we all go a little faster.'],
- [/please|want|wish|present|gift|can i|bring/i,'I will tell Santa you asked, River. He has very good ears under that hat.'],
- [/love|thank|merry|hi|hello|hey/i,'Hi, River! I told the whole team it was you, and everyone jingled their bells.'],
- [/./,'I love that, River! I am going to tell Dasher and Comet right now. They like good news.']]};
+ [/how fast|where|how far|when/i,'We fly super fast when the good vibes are full! Look at the globe to see where we are.'],
+ [/nose|glow|red|light/i,'My nose just glows! It shines brightest on Christmas Eve, so I can guide the sleigh.'],
+ [/eat|carrot|food|hungry/i,'Carrots are my very favorite snack!'],
+ [/cold|snow|warm|cloud/i,"It's chilly up here, but my fur keeps me nice and warm."],
+ [/loop|trick|jump|fast|race|fly/i,'Wheee! We just did a loop for you, River!'],
+ [/tired|sleep|vibe|power/i,'Your good vibes really help! When you tap our pictures, we fly a little faster.'],
+ [/please|want|wish|present|gift|can i|bring/i,"I'll tell Santa you asked, River."],
+ [/love|thank|merry|hi|hello|hey/i,'Hi, River! The whole team says Merry Christmas!'],
+ [/./,"That's great, River! I'll tell the other reindeer."]]};
 const DANGER=/\b(hurts? me|hit(s|ting)? me|touch(es|ed|ing)? me|bleed(s|ing)?|can'?t breathe|emergency|on fire|smell smoke|kill|die|dying|gun|knife|stranger|i'?m hurt|got hurt|throw(ing)? up)\b/i;
 const canned=x=>DANGER.test(x)?'River, that sounds important. Please go tell Mom or Dad right now, out loud. They are the best helpers for this.':BACK[to].find(([r])=>r.test(x))[1];
 function drawChat(){
@@ -489,9 +490,9 @@ function sleigh(x,y,d,ms){
 let lastF=0;function loop(ms){requestAnimationFrame(loop);if(ms-lastF<(still?1000:32)||cv.getBoundingClientRect().bottom<0)return;lastF=ms;draw(ms)}
 
 /* ---------- ?voices=1: a grown-up picks Santa's voice, saved on this device ---------- */
-if(/[?&]voices=1/.test(location.search)){const o=el('div','over'),d=el('div'),V=[['atlas','Voice 1'],['draco','Voice 2'],['aries','Voice 3'],['apollo','Voice 4'],['orion','Voice 5'],['none','No voice for Santa, words only']];
+if(/[?&]voices=1/.test(location.search)){const o=el('div','over'),d=el('div'),V=[['draco','Warm storyteller (British)'],['atlas','Older and cheerful'],['jupiter','Deep and lively'],['mars','Calm and gentle'],['none','No voice for Santa, words only']];
  d.append(el('h2','',"Pick Santa's voice"),el('p','','For grown-ups. Tap to listen. The last one you tap is saved on this device.'));
- const bs=V.map(([id,n])=>{const b=el('button','job',n);b.style.cssText='color:#1d2f3a;margin-bottom:10px';b.onclick=()=>{hush();pick=id;try{localStorage.setItem('river-santa-pick',id)}catch{}bs.forEach((x,i)=>x.setAttribute('aria-pressed',V[i][0]===id));if(id!=='none')speak('Santa','Hello River! Merry Christmas from the sleigh. The reindeer are flying fast tonight!',true)};b.setAttribute('aria-pressed',id===pick);return b});
+ const bs=V.map(([id,n])=>{const b=el('button','job',n);b.style.cssText='color:#1d2f3a;margin-bottom:10px';b.onclick=()=>{hush();pick=id;try{localStorage.setItem('river-santa-pick2',id)}catch{}bs.forEach((x,i)=>x.setAttribute('aria-pressed',V[i][0]===id));if(id!=='none')speak('Santa','Ho ho ho! Merry Christmas, River! The reindeer are flying fast tonight.',true)};b.setAttribute('aria-pressed',id===pick);return b});
  const x=el('button','big','Done');x.onclick=()=>{hush();o.remove()};d.append(...bs,x);o.append(d);document.body.append(o)}
 
 /* ---------- go ---------- */
