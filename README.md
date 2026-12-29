@@ -132,11 +132,13 @@ The lobby display is a live bus tracker. Its page is `worker/private/lobby-displ
 - The map is Google Maps (Maps JavaScript API) since 2 December 2026, replacing Leaflet and OpenStreetMap tiles. The Worker writes `GOOGLE_MAPS_BROWSER_KEY` (the call center's key, limited to the Maps JavaScript API and `https://r3ai.dev/*`) into the page in place of `__MAPS_KEY__`. Route lines, direction arrows (all routes when zoomed in, or the chosen one), stops and pop-ups are Google's; buses and "you are here" are small HTML markers that glide between positions. If Google does not load, the map area says so and the route cards and countdowns keep working.
 - `<page address>/live?debug=1` lists every bus, what each tracker last said about it, which one is being used, and why the bus is or is not on the map. It is the first place to look when a bus is missing.
 
-On desktops, laptops and the lobby TV the five route cards share the sidebar's height, so all five always show without scrolling; each card is a size container whose type scales with its height, so no information is dropped.
+On desktops, laptops and the lobby TV the five route cards share the sidebar's height, so all five always show without scrolling; each card is a size container whose type scales with its height, and `fitText` shrinks a long name rather than cutting it off.
 
-Page settings go on the end of the link: `?lobby=1` for the lobby TV (no buttons; adds the weather, notices and phone-code panel), `?demo=10:20` to see it at that time of day with simulated buses and a sample alert (this works whether or not Zonar is connected), `?lang=es` for Spanish.
+The look is clear glass over a full-screen map, in two versions: daylight glass while the sun is up over Lake Charles and night glass when it is down (`sunUp` and `setLook`; the CSS colours are the tokens at the top of the styles, and `mapStyle` colours Google's map to match). `mapPad` centres the routes in the part of the map the panels leave clear. The panels stop short of the ticker so Google's logo and copyright line stay visible; keep that gap. The ticker has no blur on purpose, because it never stops moving.
 
-Alerts and notices are rows in the `transit_alerts` table of the `r3ai-requests` database (layout in `worker/schema.sql`). An `alert` shows in the banner across the top; a `notice` shows in the lobby panel and the ticker. Times are UTC.
+Page settings go on the end of the link: `?lobby=1` for the lobby TV (no buttons; adds the QR code that opens Google Maps with public transport directions from 1155 Ryan Street, destination blank), `?demo=10:20` to see it at that time of day with simulated buses and a sample alert (this works whether or not Zonar is connected), `?lang=es` for Spanish, `?look=day` or `?look=night` to hold one look.
+
+Alerts and notices are rows in the `transit_alerts` table of the `r3ai-requests` database (layout in `worker/schema.sql`). An `alert` shows in the banner across the top; a `notice` shows in the ticker, title and body. Times are UTC.
 
 ```
 INSERT INTO transit_alerts (kind, title, body, title_es, body_es, routes, ends_at)

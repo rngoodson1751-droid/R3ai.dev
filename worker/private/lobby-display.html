@@ -6,210 +6,245 @@
 <meta name="theme-color" content="#0d1526"/>
 <title>LC Transit Bus Tracker</title>
 <link rel="icon" href="/favicon.svg"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
+/* Two looks, picked by the sun (setLook in the script): night glass is the base, html.day is daylight glass.
+   The panels are clear glass with only a trace of frost, so text carries a soft halo (--halo) and dark or light ink
+   chosen to stay above 4.5 to 1 over the map's streets, names and water. Blur is on three small panels only, never on
+   the ticker, which moves all the time and would make a lobby TV redraw the blur every frame. */
+:root{color-scheme:dark;--ink:#fff;--ink2:#c9d8ec;--foot:#0b1428;--line:rgba(255,255,255,.14);
+  --pane:linear-gradient(160deg,rgba(90,124,188,.12),rgba(12,26,58,.16));--inset:rgba(8,17,40,.3);--solid:#14213f;
+  --rim:rgba(255,255,255,.42);--lo:rgba(255,255,255,.16);--sh:0 18px 50px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.3);
+  --halo:0 0 3px rgba(6,13,30,.75),0 0 10px rgba(6,13,30,.45);--track:rgba(255,255,255,.16);
+  --ok:#7ff09a;--late:#ffd54a;--vlate:#ff9d97;--early:#8ccbff}
+:root.day{color-scheme:light;--ink:#0b1626;--ink2:#2c3b52;--foot:#f4f8fc;--line:rgba(11,22,38,.12);
+  --pane:linear-gradient(160deg,rgba(255,255,255,.22),rgba(240,247,255,.1));--inset:rgba(255,255,255,.34);--solid:#fff;
+  --rim:#fff;--lo:rgba(255,255,255,.7);--sh:0 18px 44px rgba(28,50,84,.24),0 2px 6px rgba(28,50,84,.14);
+  --halo:0 0 3px rgba(255,255,255,.9),0 0 10px rgba(255,255,255,.6);--track:rgba(11,22,38,.13);
+  --ok:#075a22;--late:#6f4200;--vlate:#9c1511;--early:#084a8c}
 /* Screens wider than 1080p (a 4K lobby TV) keep the same proportions. --ts is the rider's text size choice. */
 html{font-size:calc(clamp(16px,.8333vw,36px)*var(--ts,1))}
-body{font-family:'Segoe UI',Arial,sans-serif;background:#0a0f1e;color:#fff;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
-button{font:inherit;color:inherit;cursor:pointer}
-:focus-visible{outline:3px solid #7ec8f5;outline-offset:2px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0d1526;padding:10px max(20px,env(safe-area-inset-right)) 10px max(20px,env(safe-area-inset-left));border-bottom:2px solid #1e3a6e;flex-shrink:0;z-index:1000}
-.brand{display:flex;align-items:center;gap:.75rem;min-width:0}
-/* The City logo sits on a white disc so it reads on the dark header. Its height follows the title and clock. */
-.logo{height:2.75rem;width:2.75rem;flex-shrink:0;border-radius:50%;background:#fff;padding:.14rem;display:block}
-header h1{font-size:1.4rem;letter-spacing:2px;color:#fff;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pill{font-size:.62rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:.2rem .55rem;border-radius:99px;border:1px solid;white-space:nowrap;flex-shrink:0}
-.pill.live{color:#7be36a;border-color:#2f7d2a}.pill.live::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:#7be36a;margin-right:.45em;animation:pulse 2s infinite}
-.pill.sim{color:#f7c224;border-color:#8a6d12}.pill.sched{color:#9fb6d6;border-color:#3a5a7a}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,'Segoe UI',Arial,sans-serif;letter-spacing:-.011em;position:relative;background:var(--foot);color:var(--ink);height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #2e9afe;outline-offset:2px}
+header,.sidebar,.phone{background:var(--pane);backdrop-filter:blur(2px) saturate(135%);-webkit-backdrop-filter:blur(2px) saturate(135%);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--lo),var(--sh);text-shadow:var(--halo)}
+
+/* ---------- logo, title, clock ---------- */
+header{position:absolute;z-index:1000;border-radius:1.6rem}
+.brand{display:flex;align-items:center;gap:.5rem;min-width:0}
+.logo{flex-shrink:0;border-radius:50%;background:#fff;padding:.14rem;display:block;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+header h1{font-weight:800;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.pill{font-size:.85rem;font-weight:650;padding:.2rem .65rem;border-radius:99px;background:var(--inset);white-space:nowrap}
+.pill.live{color:var(--ok)}.pill.live::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:currentColor;margin-right:.45em;animation:pulse 2s infinite}
+.pill.sim,.pill.sched{color:var(--ink2)}
 @keyframes pulse{50%{opacity:.25}}
-/* A bus off its route: the same pill as "Live", in red with a filled background, centred in the header on wide screens. */
-header{position:relative}
-.pill.detour{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:34vw;overflow:hidden;text-overflow:ellipsis;color:#ffd0d0;border-color:#ff4d4d;background:rgba(214,40,40,.34);font-weight:800;font-size:.72rem;padding:.32rem .85rem}
-.pill.detour::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:#ff4d4d;margin-right:.5em;animation:pulse 1.2s infinite}
+.pill.detour{position:absolute;left:0;bottom:calc(100% + .6rem);background:rgba(200,30,30,.94);color:#fff;font-size:1rem;padding:.45rem 1.1rem;text-shadow:none;box-shadow:var(--sh)}
+.pill.detour::before{content:"";display:inline-block;width:.5em;height:.5em;border-radius:50%;background:#fff;margin-right:.5em;animation:pulse 1.2s infinite}
 .bang{display:none}
-.tk-d{color:#ff6b6b;font-weight:800}
-/* Phones and tablets have no room in the header, so the route's card gets a red exclamation mark instead. */
+.tk-d{color:var(--vlate);font-weight:800}
+/* Phones and tablets have no room for the detour pill, so the route's card gets a red exclamation mark instead. */
 @media (max-width:1100px),(max-height:520px){
   .pill.detour{display:none!important}
-  .route-card.detour{position:relative;padding-left:1.7rem}
-  .route-card.detour .bang{display:block;position:absolute;left:.5rem;top:50%;transform:translateY(-50%);color:#ff4d4d;font-weight:900;font-size:1.9rem;line-height:1}
+  .route-card.detour .bang{display:block;position:absolute;left:.3rem;top:50%;transform:translateY(-50%);color:var(--vlate);font-weight:900;font-size:1.7rem;line-height:1}
+  .route-card.detour{padding-left:1.3rem!important}
 }
-.head-right{display:flex;align-items:center;gap:1rem;flex-shrink:0}
-.wx{font-size:.95rem;color:#cfe3f7;white-space:nowrap}.wx b{font-size:1.15rem;color:#fff}
-#clock{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wx{color:var(--ink2);white-space:nowrap}.wx b{color:var(--ink);font-weight:700}
+#clock{font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tools{display:flex;gap:.4rem}
-.tools button{background:#111c35;border:1px solid #1e3a6e;border-radius:8px;min-width:2.75rem;height:2.75rem;padding:0 .6rem;font-weight:700;font-size:.9rem}
-.tools button:hover{background:#17274a}
-.alert{display:flex;align-items:flex-start;gap:.7rem;background:#5a3d00;border-bottom:2px solid #f7c224;color:#fff;padding:.55rem max(20px,env(safe-area-inset-right)) .55rem max(20px,env(safe-area-inset-left));flex-shrink:0;z-index:1000;font-size:.95rem;line-height:1.35;text-align:left;border-left:0;border-right:0;border-top:0;width:100%}
-.alert.severe{background:#6d1010;border-color:#ff6b6b}
+.tools button{background:var(--inset);border:0;border-radius:99px;min-width:2.75rem;height:2.75rem;padding:0 .6rem;font-weight:700;font-size:.9rem;box-shadow:inset 0 0 0 1px var(--lo)}
+
+/* ---------- alert ---------- */
+.alert{position:absolute;z-index:1000;display:flex;align-items:center;gap:.6rem;border:0;border-radius:1.2rem;background:linear-gradient(160deg,rgba(255,196,46,.96),rgba(246,176,20,.94));color:#241700;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),var(--sh);line-height:1.35;text-align:left}
+.alert.severe{background:linear-gradient(160deg,rgba(196,28,28,.97),rgba(156,16,20,.96));color:#fff}
 .alert .tog{all:unset;box-sizing:border-box;display:flex;align-items:flex-start;gap:.7rem;flex:1;min-width:0;cursor:pointer;color:inherit;font:inherit;text-align:left}
-.alert .tog:focus-visible,.alert .x:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:4px}
+.alert .tog:focus-visible,.alert .x:focus-visible{outline:3px solid currentColor;outline-offset:2px;border-radius:4px}
 /* dismiss: phones and tablets only, never on the lobby screen (same line as the plan button) */
-.alert .x{flex-shrink:0;align-self:center;width:2.25rem;height:2.25rem;margin:-.3rem -.4rem -.3rem 0;border:0;border-radius:50%;background:rgba(0,0,0,.25);color:#fff;font-size:1.35rem;line-height:1;cursor:pointer}
-.alert .x:hover{background:rgba(0,0,0,.45)}
+.alert .x{flex-shrink:0;width:2.25rem;height:2.25rem;margin:-.2rem -.4rem -.2rem 0;border:0;border-radius:50%;background:rgba(0,0,0,.16);font-size:1.35rem;line-height:1}
 body.lobbymode .alert .x{display:none}
 @media (min-width:1101px) and (min-height:521px) and (hover:hover) and (pointer:fine){.alert .x{display:none}}
-.alert .ic{font-size:1.2rem;line-height:1.2}
 .alert .tx{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .alert.open .tx{display:block}
-.alert .n{font-size:.75rem;color:#ffe9a8;white-space:nowrap;padding-top:.15rem}
-.main{display:flex;flex:1;overflow:hidden;min-height:0}
-#map{flex:1;min-width:0;background:#dfe7ea}
-/* Plan in Google Maps: a small square button under the stops-near-you button, in the same white. Phones and tablets
-   only: gone on a wide screen worked with a mouse (the same 1100px line the detour notice uses). */
-.gbar{margin:10px;background:#fff;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.4);overflow:hidden}
-.gbar a{display:flex;align-items:center;justify-content:center;width:40px;height:40px;color:#111;text-decoration:none;font:700 20px Arial,sans-serif;cursor:pointer}
-.gbar a+a{border-top:1px solid #ccc}
+.alert .n{font-size:.75rem;font-weight:600;white-space:nowrap;padding-top:.1rem}
+
+/* ---------- map ---------- */
+.main{display:flex;flex:1;min-height:0}
+#map{position:absolute;inset:0;z-index:0;background:#16233f}
+:root.day #map{background:#e3eaf0}
+/* Stops near me and Plan in Google Maps. The plan button is for phones and tablets only: gone on a wide screen worked
+   with a mouse (the same 1100px line the detour notice uses). */
+.gbar{margin:10px;background:var(--solid);border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.3);overflow:hidden}
+.gbar a{display:flex;align-items:center;justify-content:center;width:42px;height:42px;color:var(--ink);text-decoration:none;font:700 20px Arial,sans-serif;cursor:pointer}
+.gbar a+a{border-top:1px solid var(--line)}
 .gbar a.plan svg{width:20px;height:20px}
 @media (min-width:1101px) and (min-height:521px) and (hover:hover) and (pointer:fine){.gbar a.plan{display:none}}
 .mk{position:absolute;transform:translate(-50%,-50%)}.mk.click{cursor:pointer}
-.map-msg{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:1.5rem;color:#24324a;font-size:.95rem;line-height:1.45}
-.map-msg b{display:block;font-size:1.05rem;margin-bottom:.3rem}.map-msg code{display:inline-block;margin-top:.5rem;background:#fff;border:1px solid #b8c4d6;border-radius:4px;padding:.1rem .4rem}
-.sidebar{width:19.375rem;flex-shrink:0;background:#0d1526;border-left:2px solid #1e3a6e;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:10px;z-index:1000}
-.sidebar-title{font-size:.7rem;letter-spacing:3px;text-transform:uppercase;color:#7f9dbd;text-align:center;padding-bottom:8px;border-bottom:1px solid #1e3a6e}
-#cards{display:grid;gap:10px}
-.route-card{display:block;width:100%;text-align:left;background:#111c35;border-radius:10px;overflow:hidden;border:1px solid #1e3a6e}
-.route-card[aria-pressed=true]{border-color:#7ec8f5;box-shadow:0 0 0 2px #7ec8f5 inset}
+.map-msg{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:1.5rem;color:var(--ink);font-size:.95rem;line-height:1.45}
+.map-msg b{display:block;font-size:1.05rem;margin-bottom:.3rem}.map-msg code{display:inline-block;margin-top:.5rem;background:var(--solid);border:1px solid var(--line);border-radius:4px;padding:.1rem .4rem}
+/* Google's pop-up (InfoWindow) in the tracker's colours */
+.gm-style .gm-style-iw-c{background:var(--solid);color:var(--ink);border-radius:16px;padding:0!important;box-shadow:var(--sh)}
+.gm-style .gm-style-iw-d{overflow:auto!important;padding:0 .9rem .75rem;color:var(--ink)}
+.gm-style .gm-style-iw-chr{height:28px}
+.gm-style .gm-style-iw-tc::after{background:var(--solid)}
+.gm-style .gm-ui-hover-effect>span{background-color:var(--ink2)!important}
+.gm-style .gm-style-iw-d .pp{font-size:.875rem;line-height:1.35;min-width:11.5rem;font-family:inherit}
+.pp h3{font-size:.95rem;margin-bottom:2px}.pp .sub{color:var(--ink2);font-size:.75rem;margin-bottom:6px}
+.pp ul{list-style:none}.pp li{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+.pp .rb,.near .rb{width:1.4rem;height:1.4rem;border-radius:32%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.75rem;flex-shrink:0;vertical-align:middle}
+.pp .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.82rem}
+.pp .tm{font-weight:800;white-space:nowrap}.pp .tg{font-size:.7rem;color:var(--ink2);white-space:nowrap}.pp .tg.lv{color:var(--ok)}.pp .tg.lt{color:var(--late)}
+.pp p{font-size:.82rem;margin-top:3px}
+.bus{position:relative;width:42px;height:42px;transition:opacity .3s}
+.bus b{position:absolute;inset:0;border-radius:50%;background:var(--c);color:var(--t);border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font:800 17px Inter,Arial,sans-serif;box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 32%,transparent),0 4px 14px rgba(0,0,0,.45)}
+.bus i{position:absolute;inset:-9px;transform:rotate(var(--h))}
+.bus i::before{content:"";position:absolute;left:50%;top:0;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom:9px solid var(--c);filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
+.bus span{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:7px;background:rgba(10,18,36,.86);color:#fff;font:650 12px Inter,Arial,sans-serif;padding:2px 7px;border-radius:99px;white-space:nowrap}
+.bus.dim{opacity:.2}
+.me{width:16px;height:16px;border-radius:50%;background:#2e9afe;border:3px solid #fff;box-shadow:0 0 0 2px #2e9afe,0 1px 6px rgba(0,0,0,.5)}
+
+/* ---------- bus times ---------- */
+.sidebar{position:relative;z-index:900;margin-left:auto;flex-shrink:0;overflow-y:auto;border-radius:1.6rem;padding:.85rem;display:flex;flex-direction:column;gap:.65rem;scrollbar-width:thin}
+.sidebar-title{font-size:1.05rem;font-weight:650;color:var(--ink2);padding:.1rem .45rem 0}
+#cards{display:grid;gap:.6rem}
+.route-card{position:relative;display:block;width:100%;text-align:left;background:var(--inset);border:0;border-radius:1.25rem;box-shadow:inset 0 0 0 1px var(--lo);overflow:hidden;text-shadow:inherit}
+.route-card[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
 .route-card.faded{opacity:.45}
-.route-header{display:flex;align-items:center;gap:10px;padding:9px 12px}
+.route-header{display:flex;align-items:center;gap:10px}
 /* route numbers are white on every colour, with a thin dark outline so they read on the yellow */
-.route-badge,.bus b{text-shadow:1px 0 0 rgba(10,23,38,.72),-1px 0 0 rgba(10,23,38,.72),0 1px 0 rgba(10,23,38,.72),0 -1px 0 rgba(10,23,38,.72),.75px .75px 0 rgba(10,23,38,.72),-.75px .75px 0 rgba(10,23,38,.72),.75px -.75px 0 rgba(10,23,38,.72),-.75px -.75px 0 rgba(10,23,38,.72)}
-.route-badge{width:2.25rem;height:2.25rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1rem;flex-shrink:0;box-shadow:0 0 10px rgba(0,0,0,.5)}
+.route-badge,.bus b,.rb{text-shadow:1px 0 0 rgba(10,23,38,.72),-1px 0 0 rgba(10,23,38,.72),0 1px 0 rgba(10,23,38,.72),0 -1px 0 rgba(10,23,38,.72),.75px .75px 0 rgba(10,23,38,.72),-.75px .75px 0 rgba(10,23,38,.72),.75px -.75px 0 rgba(10,23,38,.72),-.75px -.75px 0 rgba(10,23,38,.72)}
+.route-badge{border-radius:32%;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 10px rgba(0,0,0,.25)}
 .route-info{min-width:0;flex:1}
-.route-info h2{font-size:.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sl{font-size:.72rem;color:#7ec8f5;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sl.ok{color:#7be36a}.sl.late{color:#f7c224}.sl.vlate{color:#ff8a8a}.sl.early{color:#6fb7ff}.sl.mute{color:#9fb6d6}
-.stop-sec{border-top:1px solid #1e3a6e;padding:8px 12px 10px}
-.stop-lbl{font-size:.62rem;text-transform:uppercase;letter-spacing:2px;color:#7f9dbd;margin-bottom:4px}
-.next-sn{font-size:.95rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.eta-row{display:flex;align-items:baseline;gap:6px;margin-top:4px}
-.eta-num{font-size:1.8rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
-.eta-lbl{font-size:.75rem;color:#7ec8f5}
-.next-sn small{font-weight:400;color:#9fb6d6;font-size:.8em}
-.stop-no{font-size:.75rem;color:#9fb6d6;margin-top:1px}
-.sl .sn{display:none;color:#9fb6d6}
-.en{color:#ff6b6b}.es{color:#f7c224}.eo{color:#6ecb1a}.ef{color:#4aa8ff}
-.eta-num.ok{color:#7be36a}.eta-num.late{color:#f7c224}.eta-num.vlate{color:#ff8a8a}.eta-num.early{color:#6fb7ff}.eta-num.mute{color:#9fb6d6}
-.pb-w{margin-top:6px;background:#1e3a6e;border-radius:4px;height:5px;overflow:hidden}
-.pb-f{height:100%;border-radius:4px;transition:width 1s linear}
-.no-bus{font-size:.82rem;color:#9fb6d6;font-style:italic;padding:4px 0 2px}
-.chip{align-self:center;background:#17274a;border:1px solid #7ec8f5;color:#fff;border-radius:99px;padding:.45rem 1rem;font-size:.8rem;font-weight:600}
-.sidebar::-webkit-scrollbar{width:4px}.sidebar::-webkit-scrollbar-track{background:#0a0f1e}.sidebar::-webkit-scrollbar-thumb{background:#1e3a6e;border-radius:2px}
+.route-info h2{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stop-lbl{display:none}
+.next-sn{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next-sn small{font-weight:400;font-size:.8em}
+.next-sn small,.stop-no,.sl .sn,.no-bus,.eta-lbl{color:var(--ink2)}
+.sl .sn{display:none}
+.eta-row{display:flex;flex-direction:column;align-items:center}
+.eta-num{font-weight:700;letter-spacing:-.045em;font-variant-numeric:tabular-nums;line-height:1}
+.eta-lbl{font-weight:500;text-align:center;line-height:1.15}
+.ok{color:var(--ok)}.late{color:var(--late)}.vlate{color:var(--vlate)}.early{color:var(--early)}.mute{color:var(--ink2)}
+.pb-w{background:var(--track);border-radius:99px}
+.pb-f{height:100%;border-radius:99px;position:relative;transition:width 1s linear}
+.pb-f::after{content:"";position:absolute;right:-.4rem;top:50%;width:.8rem;height:.8rem;margin-top:-.4rem;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.45)}
+.chip{align-self:center;background:var(--solid);border:0;box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:99px;padding:.45rem 1rem;font-size:.85rem;font-weight:650;text-shadow:none;flex-shrink:0}
 /* stops near the rider */
-.near{background:#0f2440;border:1px solid #2e9afe;border-radius:10px;padding:8px 10px}
-.near h3{font-size:.7rem;letter-spacing:2px;text-transform:uppercase;color:#7ec8f5;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
-.near h3 button{background:none;border:0;font-size:1.1rem;line-height:1;padding:.2rem .4rem;color:#9fb6d6}
+.near{background:var(--inset);border-radius:1.25rem;padding:.6rem .9rem;box-shadow:inset 0 0 0 1px var(--lo);flex-shrink:0}
+.near h3{font-size:.9rem;font-weight:650;color:var(--ink2);display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.near h3 button{background:none;border:0;font-size:1.3rem;line-height:1;padding:.3rem .5rem}
 .near li{list-style:none}
-.near li button{display:flex;justify-content:space-between;gap:10px;width:100%;background:none;border:0;border-top:1px solid #1e3a6e;padding:.5rem 0;text-align:left;font-size:.85rem}
-.near li small{color:#9fb6d6;display:block;font-size:.72rem}
+.near li button{display:flex;justify-content:space-between;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:.5rem 0;text-align:left;font-size:.9rem;font-weight:600;text-shadow:inherit}
+.near li small{color:var(--ink2);display:block;font-size:.76rem;font-weight:400}
 .near li span:last-child{white-space:nowrap;font-weight:700}
-/* lobby panel: weather, notices and the phone link take turns */
-.lobby{margin-top:auto;background:#111c35;border:1px solid #1e3a6e;border-radius:10px;padding:12px;min-height:11.5rem;display:flex;flex-direction:column;justify-content:center}
-.lobby h3{font-size:.65rem;letter-spacing:2.5px;text-transform:uppercase;color:#7f9dbd;margin-bottom:6px}
-.lobby .big{font-size:2.6rem;font-weight:900;line-height:1}
-.lobby p{font-size:.9rem;line-height:1.4;color:#dbe8f6}
-.lobby .row{display:flex;gap:12px;align-items:center}
-.lobby .qr{width:7rem;height:7rem;background:#fff;border-radius:6px;padding:4px;flex-shrink:0}.lobby .qr svg{display:block;width:100%;height:100%}
-.lobby .dots{display:flex;gap:5px;justify-content:center;margin-top:8px}.lobby .dots i{width:6px;height:6px;border-radius:50%;background:#1e3a6e}.lobby .dots i.on{background:#7ec8f5}
-.ticker{background:#060c1a;border-top:1px solid #1e3a6e;overflow:hidden;white-space:nowrap;flex-shrink:0;height:1.75rem;line-height:1.75rem;font-size:.75rem;color:#9fb6d6;position:relative;z-index:1000;box-sizing:content-box;padding-bottom:env(safe-area-inset-bottom)}
+
+/* ---------- lobby screen only: the Google Maps code ---------- */
+.phone{display:none}
+/* ---------- ticker and messages ---------- */
+.ticker{flex-shrink:0;position:relative;z-index:1000;box-sizing:content-box;height:2.5rem;line-height:2.5rem;padding-bottom:env(safe-area-inset-bottom);background:var(--foot);color:var(--ink2);border-top:1px solid var(--line);overflow:hidden;white-space:nowrap;font-size:1.02rem;font-weight:500}
 .ticker-i{display:inline-block;animation:tk 90s linear infinite;padding-left:100%}
 @keyframes tk{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
-.toast{position:fixed;left:50%;bottom:3.2rem;transform:translateX(-50%);background:#111c35;border:1px solid #7ec8f5;border-radius:10px;padding:.6rem 1rem;font-size:.9rem;z-index:2000;max-width:90vw;text-align:center}
-/* map pieces */
-/* Google's pop-up (InfoWindow) in the tracker's navy */
-.gm-style .gm-style-iw-c{background:#111c35;color:#fff;border:1px solid #1e3a6e;border-radius:8px;padding:0!important;box-shadow:0 3px 14px rgba(0,0,0,.45)}
-.gm-style .gm-style-iw-d{overflow:auto!important;padding:0 .75rem .65rem;color:#fff}
-.gm-style .gm-style-iw-chr{height:26px}
-.gm-style .gm-style-iw-tc::after{background:#111c35}
-.gm-style .gm-ui-hover-effect>span{background-color:#9fb6d6!important}
-.gm-style .gm-style-iw-d .pp{font-size:.875rem;line-height:1.35;min-width:11.5rem;font-family:inherit}
-.pp h3{font-size:.95rem;margin-bottom:2px}.pp .sub{color:#9fb6d6;font-size:.75rem;margin-bottom:6px}
-.pp ul{list-style:none}.pp li{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #1e3a6e}
-.pp .rb,.near .rb{width:1.4rem;height:1.4rem;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:.75rem;flex-shrink:0;vertical-align:middle}
-.pp .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.82rem}
-.pp .tm{font-weight:800;white-space:nowrap}.pp .tg{font-size:.7rem;color:#9fb6d6;white-space:nowrap}.pp .tg.lv{color:#7be36a}.pp .tg.lt{color:#f7c224}
-.pp p{font-size:.82rem;margin-top:3px}
-.bus{position:relative;width:36px;height:36px;transition:opacity .3s}
-.bus b{position:absolute;inset:0;border-radius:50%;background:var(--c);color:var(--t);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font:900 14px Arial,sans-serif;box-shadow:0 1px 6px rgba(0,0,0,.55)}
-.bus i{position:absolute;inset:-8px;transform:rotate(var(--h))}
-.bus i::before{content:"";position:absolute;left:50%;top:0;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom:9px solid var(--c);filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
-.bus span{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:3px;background:#0d1526;color:#fff;font:700 10px Arial,sans-serif;padding:1px 5px;border-radius:6px;white-space:nowrap;border:1px solid #1e3a6e}
-.bus.dim{opacity:.2}
-.arw{pointer-events:none}
-.me{width:16px;height:16px;border-radius:50%;background:#2e9afe;border:3px solid #fff;box-shadow:0 0 0 2px #2e9afe,0 1px 6px rgba(0,0,0,.5)}
+.toast{position:fixed;left:50%;bottom:3.6rem;transform:translateX(-50%);background:var(--solid);box-shadow:var(--sh);border-radius:1.2rem;padding:.7rem 1.1rem;font-size:.95rem;z-index:2000;max-width:90vw;text-align:center}
 body.lobbymode .tools{display:none}
 [hidden]{display:none!important}
-noscript{display:block;padding:1rem;background:#5a3d00}
+noscript{display:block;padding:1rem;background:#5a3d00;color:#fff;position:relative;z-index:2000}
 
-/* ---------- responsive ---------- */
-/* Desktops, laptops and the lobby TV: the five route cards share the sidebar's height, so all five always show
-   without scrolling, whatever the screen. Each card is a size container and its type scales with its own height
-   (cqh), so nothing is dropped: route, bus and status, next stop and its number, the big minutes to the terminal or
-   to leaving it, and the coloured progress bar. The minutes sit on the right, beside the stop. */
+/* ---------- desktops, laptops, big tablets and the lobby TV ---------- */
+/* The map fills the screen. Bottom left, the logo tile; right, the bus times at the same width (--pw); an alert floats
+   over the map between the left edge and the bus times. The bottom margins leave a strip of map showing so Google's
+   logo and copyright line stay in view. The five cards share the panel's height, so all five always show without
+   scrolling: each card is a size container and its type scales with its own height (cqh). Long names are shrunk to fit
+   by fitText in the script. */
 @media (min-width:901px) and (min-height:521px){
-  .sidebar{overflow:hidden;gap:8px}
-  #cards{flex:1 1 auto;min-height:0;grid-template-rows:repeat(5,minmax(0,1fr));gap:8px}
+  :root{--pw:min(31rem,40vw);--up:1.7rem}
+  #map{bottom:calc(2.5rem + env(safe-area-inset-bottom))}
+  header{container-type:inline-size;left:1rem;bottom:calc(2.5rem + var(--up) + env(safe-area-inset-bottom));width:var(--pw);height:7.2rem;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:.8rem;row-gap:.3rem;padding:0 1.4rem 0 1rem}
+  .brand,.head-right{display:contents}
+  .logo{grid-column:1;grid-row:1/3;width:min(4.7rem,17cqi);height:min(4.7rem,17cqi)}
+  header h1{grid-column:2;grid-row:1;font-size:min(1.5rem,5.4cqi)}
+  #mode{grid-column:2;grid-row:2;justify-self:start;font-size:min(.85rem,3.1cqi)}
+  #clock{grid-column:3;grid-row:1;justify-self:end;font-size:min(1.95rem,7cqi)}
+  .wx{grid-column:3;grid-row:2;justify-self:end;font-size:min(1.1rem,3.9cqi)}.wx b{font-size:1.2em}
+  .tools{position:absolute;left:calc(100% + .7rem);bottom:0;flex-direction:column}
+  .tools button{background:var(--solid);box-shadow:var(--sh);text-shadow:none}
+  .sidebar{width:var(--pw);margin:1rem 1rem var(--up) auto;overflow:hidden}
+  .alert{top:1rem;left:1rem;right:calc(var(--pw) + 2.5rem);width:fit-content;max-width:calc(100% - var(--pw) - 3.5rem);margin:0 auto;padding:.42rem 1.05rem;font-size:.9rem}
+  #cards{flex:1 1 auto;min-height:0;grid-template-rows:repeat(5,minmax(0,1fr))}
   .route-card{container-type:size;display:flex;flex-direction:column;min-height:0}
-  .route-header{flex-shrink:0;gap:clamp(6px,5cqh,14px);padding:clamp(2px,5.5cqh,13px) 12px clamp(1px,3.5cqh,9px)}
-  .route-badge{width:clamp(1.35rem,22cqh,3rem);height:clamp(1.35rem,22cqh,3rem);font-size:clamp(.72rem,10cqh,1.35rem)}
-  .route-info h2{font-size:clamp(.66rem,9cqh,1.15rem)}
-  .sl{font-size:clamp(.56rem,7cqh,.95rem);margin-top:1px}
-  .stop-sec{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto 1fr;column-gap:10px;align-items:center;
-    padding:clamp(2px,4cqh,11px) 12px clamp(3px,5cqh,12px)}
-  .stop-lbl{grid-column:1;grid-row:1;margin-bottom:1px;font-size:clamp(.46rem,5.2cqh,.74rem);letter-spacing:1.5px}
-  .next-sn,.no-bus{grid-column:1;grid-row:2;font-size:clamp(.7rem,10.5cqh,1.35rem)}
-  .no-bus{padding:0}
-  .stop-no{grid-column:1;grid-row:3;font-size:clamp(.54rem,6.6cqh,.9rem);margin:0}
-  .eta-row{grid-column:2;grid-row:1/4;flex-direction:column;align-items:center;gap:1px;margin:0;min-width:3.4rem}
-  .eta-num{font-size:clamp(1.05rem,25cqh,3.2rem)}
-  .eta-lbl{font-size:clamp(.46rem,5.6cqh,.8rem);text-align:center;line-height:1.15}
-  .pb-w{grid-column:1/-1;grid-row:4;align-self:end;margin-top:clamp(2px,3cqh,9px);height:clamp(4px,3.4cqh,8px)}
-  /* the lobby panel (weather, notices, phone link) keeps its place under the cards, a little smaller on a short screen */
-  .lobby{flex-shrink:0}
+  .route-header{flex-shrink:0;padding:clamp(3px,7cqh,15px) 14px 0}
+  .route-badge{width:clamp(1.5rem,31cqh,3.9rem);height:clamp(1.5rem,31cqh,3.9rem);font-size:clamp(.8rem,17cqh,2.1rem)}
+  .route-info{padding-right:6.7rem}
+  .route-info h2{font-size:clamp(.72rem,11.5cqh,1.24rem)}
+  .sl{font-size:clamp(.7rem,11.5cqh,1.4rem)}
+  .stop-sec{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:clamp(2px,3cqh,8px) 14px clamp(6px,9cqh,16px)}
+  .next-sn,.no-bus{font-size:clamp(.8rem,17cqh,2.05rem);line-height:1.15;margin-right:7.4rem}
+  .no-bus{font-size:clamp(.74rem,13cqh,1.5rem);white-space:nowrap}
+  .stop-no{font-size:clamp(.66rem,11cqh,1.35rem);line-height:1.15}
+  .eta-row{position:absolute;right:12px;top:7cqh;width:7rem}
+  .eta-num{font-size:clamp(1.3rem,47cqh,5.9rem)}
+  .eta-lbl{font-size:clamp(.62rem,10.5cqh,1.25rem)}
+  .pb-w{margin-top:auto;height:clamp(4px,5cqh,11px)}
+  .lobbymode .phone:not([hidden]){position:absolute;z-index:1000;left:calc(var(--pw) + 2rem);bottom:calc(2.5rem + var(--up));display:flex;align-items:center;gap:.9rem;padding:.6rem 1.2rem .6rem .6rem;border-radius:1.6rem;font-size:1rem;line-height:1.3;color:var(--ink)}
+  .phone svg{display:block;width:10.75rem;height:10.75rem;background:#fff;border-radius:1rem;flex-shrink:0}
+  .phone div{max-width:10.5rem}.phone b{display:block;font-size:1.3rem;font-weight:750;line-height:1.15;margin-bottom:.35rem}
 }
-@media (min-width:901px) and (min-height:521px) and (max-height:860px){.lobby{display:none}}
-/* Phones and small tablets: each route becomes one compact row. */
+@media (min-width:901px) and (min-height:521px) and (max-height:860px){header{height:5.6rem}.logo{width:min(3.7rem,15cqi);height:min(3.7rem,15cqi)}.phone svg{width:8.0625rem;height:8.0625rem}}
+
+@media (min-width:901px) and (max-width:1500px){.phone span{display:none}.phone div{max-width:6rem}}
+
+/* ---------- phones and small tablets: each route is one compact row ---------- */
 @media (max-width:900px),(max-height:520px){
-  header{padding-top:6px;padding-bottom:6px;gap:8px}
-  header h1{font-size:1.05rem;letter-spacing:1px}
-  .brand{gap:.5rem}
-  .logo{height:2.2rem;width:2.2rem;padding:.11rem}
-  .pill{font-size:.52rem;letter-spacing:.5px;padding:.15rem .4rem}
-  .head-right{gap:.5rem}
+  :root{--side:min(19rem,42vw);--top:max(.5rem,env(safe-area-inset-top))}
+  header{left:max(.5rem,env(safe-area-inset-left));top:var(--top);right:calc(var(--side) + max(.5rem,env(safe-area-inset-right)) + .5rem);height:3.3rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:0 .5rem}
+  .logo{height:2.4rem;width:2.4rem;padding:.11rem}
+  header h1{font-size:1.1rem}
+  .pill{font-size:.68rem;padding:.12rem .45rem}
+  .head-right{display:flex;align-items:center;gap:.5rem;flex-shrink:0}
   .wx{display:none}
-  #clock{font-size:1.05rem}
+  #clock{font-size:1.1rem}
   .tools{gap:.3rem}
   .tools button{min-width:2.4rem;height:2.4rem;padding:0 .3rem;font-size:.8rem}
-  .alert{font-size:.82rem;padding-top:.4rem;padding-bottom:.4rem}
-  .sidebar{padding:8px;gap:8px;padding-right:max(8px,env(safe-area-inset-right))}
-  .sidebar-title,.lobby{display:none}
-  #cards{gap:6px}
-  .route-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:5px 10px}
+  .alert{left:max(.5rem,env(safe-area-inset-left));right:calc(var(--side) + max(.5rem,env(safe-area-inset-right)) + .5rem);top:calc(var(--top) + 3.7rem);font-size:.85rem;padding:.4rem .9rem}
+  .alert.open{max-height:50dvh;overflow:auto}
+  #map{bottom:calc(2rem + env(safe-area-inset-bottom))}
+  .sidebar{width:var(--side);margin:var(--top) max(.5rem,env(safe-area-inset-right)) 1.3rem auto;padding:.5rem;gap:.5rem;border-radius:1.4rem}
+  .sidebar-title{display:none}
+  #cards{gap:.4rem}
+  .route-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:.7rem;align-items:center;padding:.45rem .7rem;border-radius:1.05rem}
   .route-header,.route-info,.stop-sec{display:contents}
-  .route-badge{grid-column:1;grid-row:1/4;width:2.1rem;height:2.1rem}
-  .route-info h2{grid-column:2;grid-row:1;font-size:.7rem;font-weight:600;color:#9fb6d6}
-  .stop-lbl,.stop-no{display:none}
+  .route-badge{grid-column:1;grid-row:1/4;width:2.1rem;height:2.1rem;font-size:1rem}
+  .route-info h2{grid-column:2;grid-row:1;font-size:.74rem;color:var(--ink2)}
+  .stop-no,.pb-w{display:none}
   .sl .sn{display:inline}
-  .next-sn,.no-bus{grid-column:2;grid-row:2}
-  .no-bus{padding:0}
-  .sl{grid-column:2;grid-row:3;margin:0;font-size:.68rem}
-  .eta-row{grid-column:3;grid-row:1/4;flex-direction:column;align-items:center;gap:1px;margin:0;width:4.6rem}
-  .eta-num{font-size:1.45rem}
-  .eta-lbl{font-size:.6rem;text-align:center;line-height:1.15}
-  .pb-w{display:none}
+  html.big .sl .sn{display:none}
+  .next-sn,.no-bus{grid-column:2;grid-row:2;font-size:.98rem}
+  .sl{grid-column:2;grid-row:3;font-size:.74rem}
+  .eta-row{grid-column:3;grid-row:1/4;width:4.6rem;gap:1px}
+  .eta-num{font-size:1.7rem}
+  .eta-lbl{font-size:.66rem}
+  .bus{width:30px;height:30px}.bus b{font-size:13px;border-width:2px;box-shadow:0 2px 6px rgba(0,0,0,.4)}.bus i{inset:-8px}.bus span{font-size:9.5px;padding:1px 5px;margin-top:3px}
+  .ticker{height:2rem;line-height:2rem;font-size:.85rem}
 }
-/* Upright phones and tablets: the map on top, the routes underneath. */
+/* side by side in little width (a phone on its side): the stop number gives way to the bus and how it is running */
+@media (min-width:601px) and (max-width:900px) and (orientation:landscape),(min-width:601px) and (max-height:520px){
+  .route-card{column-gap:.55rem;padding:.4rem .55rem}
+  .route-badge{width:1.8rem;height:1.8rem;font-size:.9rem}
+  .sl .sn{display:none}
+  .eta-row{width:3.7rem}
+}
+/* Upright phones and small tablets: the map on top with the glass bar over it, the routes underneath on a solid sheet. */
 @media (max-width:900px) and (orientation:portrait),(max-width:600px){
   .main{flex-direction:column}
-  #map{flex:1 1 auto;min-height:36dvh}
-  .sidebar{width:auto;flex:0 1 auto;max-height:52dvh;border-left:0;border-top:2px solid #1e3a6e;padding-left:max(8px,env(safe-area-inset-left))}
-  #cards{grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))}
-}
-/* A phone on its side: keep the two columns, with a narrower list. */
-@media (max-height:520px) and (min-width:601px){
-  .sidebar{width:min(17rem,42vw)}
+  #map{position:relative!important;inset:auto;flex:1 1 auto;min-height:36dvh}
+  header,.alert{right:.5rem}
+  .sidebar{width:auto;flex:0 1 auto;max-height:52dvh;margin:0;border-radius:1.5rem 1.5rem 0 0;background:var(--foot);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 -10px 30px rgba(0,0,0,.2);text-shadow:none;padding:.6rem}
+  #cards{grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr))}
+  .route-card,.near{background:var(--solid);box-shadow:none}
 }
 @media (max-width:600px){.pill{display:none}html.big #clock{display:none}}
+@media (max-width:1100px) and (max-height:520px){#mode{display:none}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){header,.sidebar,.phone{background:var(--foot);backdrop-filter:none;-webkit-backdrop-filter:none}.route-card,.near{background:var(--solid)}}
 @media (prefers-reduced-motion:reduce){
   .ticker-i{animation:none;padding-left:10px}
   .pb-f{transition:none}
@@ -218,7 +253,7 @@ noscript{display:block;padding:1rem;background:#5a3d00}
 </style>
 </head>
 <body>
-<header>
+<header id="head">
   <div class="brand"><img class="logo" src="data:image/png;base64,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" alt="City of Lake Charles" width="135" height="135"/><h1>LC Transit</h1><span class="pill" id="mode" hidden></span></div>
   <span class="pill detour" id="detour" role="status" aria-live="polite" hidden></span>
   <div class="head-right">
@@ -239,9 +274,10 @@ noscript{display:block;padding:1rem;background:#5a3d00}
     <div class="sidebar-title" id="side-title"></div>
     <div id="cards"></div>
     <button type="button" class="chip" id="show-all" hidden></button>
-    <section class="lobby" id="lobby" hidden aria-live="off"></section>
   </aside>
 </div>
+<!-- Lobby screen only. The code opens https://www.google.com/maps/dir/?api=1&origin=1155+Ryan+Street,+Lake+Charles,+LA+70601&travelmode=transit (Google Maps, public transport, from the terminal, no destination). It is baked in; if the address changes, make a new one. -->
+<section class="phone" id="phone" hidden><svg viewBox="0 0 43 43" role="img" aria-label="QR code for Google Maps" shape-rendering="crispEdges"><path d="M3 3h7v1h-7zM11 3h2v1h-2zM16 3h2v1h-2zM19 3h1v1h-1zM21 3h1v1h-1zM23 3h1v1h-1zM25 3h1v1h-1zM27 3h1v1h-1zM31 3h1v1h-1zM33 3h7v1h-7zM3 4h1v1h-1zM9 4h1v1h-1zM13 4h1v1h-1zM19 4h4v1h-4zM24 4h1v1h-1zM31 4h1v1h-1zM33 4h1v1h-1zM39 4h1v1h-1zM3 5h1v1h-1zM5 5h3v1h-3zM9 5h1v1h-1zM12 5h2v1h-2zM15 5h2v1h-2zM18 5h2v1h-2zM22 5h3v1h-3zM28 5h2v1h-2zM33 5h1v1h-1zM35 5h3v1h-3zM39 5h1v1h-1zM3 6h1v1h-1zM5 6h3v1h-3zM9 6h1v1h-1zM13 6h4v1h-4zM23 6h1v1h-1zM28 6h1v1h-1zM30 6h2v1h-2zM33 6h1v1h-1zM35 6h3v1h-3zM39 6h1v1h-1zM3 7h1v1h-1zM5 7h3v1h-3zM9 7h1v1h-1zM20 7h3v1h-3zM24 7h2v1h-2zM27 7h1v1h-1zM29 7h1v1h-1zM33 7h1v1h-1zM35 7h3v1h-3zM39 7h1v1h-1zM3 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM23 8h4v1h-4zM31 8h1v1h-1zM33 8h1v1h-1zM39 8h1v1h-1zM3 9h7v1h-7zM11 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM19 9h1v1h-1zM21 9h1v1h-1zM23 9h1v1h-1zM25 9h1v1h-1zM27 9h1v1h-1zM29 9h1v1h-1zM31 9h1v1h-1zM33 9h7v1h-7zM11 10h2v1h-2zM14 10h4v1h-4zM23 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM3 11h2v1h-2zM6 11h2v1h-2zM9 11h1v1h-1zM12 11h1v1h-1zM17 11h2v1h-2zM20 11h1v1h-1zM29 11h2v1h-2zM33 11h1v1h-1zM39 11h1v1h-1zM6 12h1v1h-1zM13 12h2v1h-2zM18 12h5v1h-5zM24 12h1v1h-1zM26 12h2v1h-2zM30 12h1v1h-1zM35 12h1v1h-1zM38 12h1v1h-1zM4 13h3v1h-3zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h6v1h-6zM20 13h2v1h-2zM24 13h1v1h-1zM26 13h1v1h-1zM29 13h3v1h-3zM34 13h6v1h-6zM3 14h1v1h-1zM6 14h1v1h-1zM11 14h2v1h-2zM18 14h1v1h-1zM20 14h2v1h-2zM26 14h2v1h-2zM31 14h2v1h-2zM34 14h1v1h-1zM37 14h1v1h-1zM3 15h2v1h-2zM6 15h5v1h-5zM12 15h2v1h-2zM15 15h1v1h-1zM18 15h1v1h-1zM22 15h2v1h-2zM26 15h1v1h-1zM31 15h1v1h-1zM33 15h2v1h-2zM36 15h1v1h-1zM38 15h2v1h-2zM3 16h6v1h-6zM12 16h1v1h-1zM14 16h1v1h-1zM16 16h3v1h-3zM21 16h1v1h-1zM26 16h2v1h-2zM29 16h3v1h-3zM35 16h4v1h-4zM4 17h4v1h-4zM9 17h4v1h-4zM16 17h1v1h-1zM18 17h2v1h-2zM21 17h2v1h-2zM24 17h2v1h-2zM28 17h1v1h-1zM30 17h2v1h-2zM33 17h2v1h-2zM38 17h2v1h-2zM7 18h1v1h-1zM10 18h1v1h-1zM12 18h1v1h-1zM15 18h1v1h-1zM19 18h1v1h-1zM27 18h1v1h-1zM32 18h1v1h-1zM34 18h1v1h-1zM37 18h1v1h-1zM39 18h1v1h-1zM3 19h2v1h-2zM6 19h1v1h-1zM8 19h9v1h-9zM18 19h2v1h-2zM22 19h2v1h-2zM25 19h2v1h-2zM28 19h3v1h-3zM33 19h1v1h-1zM36 19h4v1h-4zM4 20h3v1h-3zM8 20h1v1h-1zM10 20h3v1h-3zM17 20h4v1h-4zM23 20h3v1h-3zM27 20h4v1h-4zM32 20h1v1h-1zM34 20h1v1h-1zM36 20h1v1h-1zM3 21h3v1h-3zM8 21h2v1h-2zM11 21h5v1h-5zM18 21h1v1h-1zM21 21h2v1h-2zM26 21h1v1h-1zM28 21h1v1h-1zM30 21h1v1h-1zM39 21h1v1h-1zM6 22h3v1h-3zM10 22h1v1h-1zM13 22h7v1h-7zM21 22h1v1h-1zM23 22h1v1h-1zM28 22h1v1h-1zM30 22h3v1h-3zM35 22h2v1h-2zM39 22h1v1h-1zM4 23h1v1h-1zM6 23h1v1h-1zM9 23h2v1h-2zM12 23h1v1h-1zM17 23h2v1h-2zM20 23h1v1h-1zM25 23h2v1h-2zM31 23h5v1h-5zM38 23h2v1h-2zM4 24h3v1h-3zM8 24h1v1h-1zM11 24h1v1h-1zM13 24h2v1h-2zM17 24h11v1h-11zM30 24h2v1h-2zM34 24h5v1h-5zM3 25h1v1h-1zM6 25h1v1h-1zM9 25h2v1h-2zM12 25h1v1h-1zM14 25h2v1h-2zM18 25h3v1h-3zM23 25h1v1h-1zM26 25h2v1h-2zM29 25h3v1h-3zM34 25h1v1h-1zM37 25h1v1h-1zM39 25h1v1h-1zM3 26h2v1h-2zM6 26h3v1h-3zM12 26h3v1h-3zM17 26h5v1h-5zM23 26h1v1h-1zM29 26h3v1h-3zM33 26h7v1h-7zM3 27h2v1h-2zM6 27h1v1h-1zM8 27h2v1h-2zM14 27h1v1h-1zM19 27h1v1h-1zM23 27h2v1h-2zM27 27h1v1h-1zM29 27h2v1h-2zM32 27h3v1h-3zM39 27h1v1h-1zM3 28h1v1h-1zM11 28h2v1h-2zM14 28h1v1h-1zM17 28h2v1h-2zM21 28h1v1h-1zM23 28h1v1h-1zM25 28h2v1h-2zM28 28h4v1h-4zM35 28h2v1h-2zM38 28h1v1h-1zM3 29h9v1h-9zM16 29h3v1h-3zM22 29h1v1h-1zM25 29h1v1h-1zM29 29h4v1h-4zM35 29h1v1h-1zM38 29h2v1h-2zM3 30h1v1h-1zM5 30h1v1h-1zM7 30h2v1h-2zM17 30h1v1h-1zM19 30h1v1h-1zM27 30h1v1h-1zM29 30h1v1h-1zM31 30h2v1h-2zM34 30h1v1h-1zM36 30h2v1h-2zM39 30h1v1h-1zM3 31h1v1h-1zM5 31h1v1h-1zM8 31h3v1h-3zM16 31h1v1h-1zM18 31h1v1h-1zM25 31h1v1h-1zM27 31h2v1h-2zM30 31h6v1h-6zM37 31h2v1h-2zM11 32h1v1h-1zM13 32h1v1h-1zM15 32h2v1h-2zM20 32h1v1h-1zM22 32h2v1h-2zM28 32h1v1h-1zM30 32h2v1h-2zM35 32h4v1h-4zM3 33h7v1h-7zM14 33h1v1h-1zM16 33h1v1h-1zM18 33h2v1h-2zM21 33h2v1h-2zM24 33h1v1h-1zM26 33h1v1h-1zM31 33h1v1h-1zM33 33h1v1h-1zM35 33h1v1h-1zM39 33h1v1h-1zM3 34h1v1h-1zM9 34h1v1h-1zM12 34h2v1h-2zM16 34h1v1h-1zM19 34h1v1h-1zM22 34h1v1h-1zM26 34h1v1h-1zM28 34h1v1h-1zM30 34h2v1h-2zM35 34h1v1h-1zM38 34h2v1h-2zM3 35h1v1h-1zM5 35h3v1h-3zM9 35h1v1h-1zM11 35h2v1h-2zM15 35h1v1h-1zM17 35h1v1h-1zM19 35h4v1h-4zM27 35h1v1h-1zM29 35h8v1h-8zM3 36h1v1h-1zM5 36h3v1h-3zM9 36h1v1h-1zM11 36h4v1h-4zM16 36h2v1h-2zM20 36h3v1h-3zM26 36h1v1h-1zM30 36h4v1h-4zM36 36h1v1h-1zM3 37h1v1h-1zM5 37h3v1h-3zM9 37h1v1h-1zM13 37h4v1h-4zM18 37h3v1h-3zM26 37h1v1h-1zM28 37h3v1h-3zM32 37h1v1h-1zM34 37h4v1h-4zM39 37h1v1h-1zM3 38h1v1h-1zM9 38h1v1h-1zM11 38h1v1h-1zM13 38h2v1h-2zM17 38h5v1h-5zM23 38h1v1h-1zM25 38h3v1h-3zM34 38h6v1h-6zM3 39h7v1h-7zM11 39h1v1h-1zM14 39h2v1h-2zM19 39h1v1h-1zM21 39h3v1h-3zM27 39h1v1h-1zM31 39h1v1h-1zM33 39h1v1h-1zM35 39h2v1h-2zM39 39h1v1h-1z"/></svg><div><b id="phone-t"></b><span id="phone-s"></span></div></section>
 <div class="ticker" aria-hidden="true"><span class="ticker-i" id="ticker"></span></div>
 <div class="toast" id="toast" role="alert" hidden></div>
 <script>
@@ -249,15 +285,15 @@ const NET = "__NETWORK__";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const Q = new URLSearchParams(location.search);
-const LOBBY = Q.has('lobby');           // ?lobby=1: no buttons, plus the weather / notices / phone-link panel
+const LOBBY = Q.has('lobby');           // ?lobby=1: no buttons, plus the Google Maps code
 const DEMO = Q.get('demo');             // ?demo=10:20 runs the page as if it were that time today (simulated buses only)
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 document.body.classList.toggle('lobbymode', LOBBY);
 
 // ---------- words ----------
 const WORDS = {
-  en: { air: 'Air quality {0}: {1}', all: 'Next stop · all routes', next: 'Next stop', stopNo: 'Stop No. {0}', min: 'min', now: 'Now', bus: 'Bus {0}', onTime: 'On time', late: '{0} min late', early: '{0} min early', sched: 'Scheduled', noLive: 'no live bus', terminal: 'At the terminal', departs: 'Departs the terminal', toTerminal: 'min to the terminal', toStop: 'min to {0}', toLeave: 'min until it leaves', nextTrip: 'Next trip {0}', ended: 'Service has ended for today', noService: 'No service today', offRoute: 'Off its route', detour: 'Detour', detourHead: 'Route {0} on detour · route disruption', detourHeadMany: 'Routes {0} on detour · route disruption', detourTick: 'ROUTE {0} DETOUR: Bus {1} is off its usual route because of a route disruption. Next stop {2}.', detourNote: 'On a detour because of a route disruption', finding: 'Working out its route', showAll: 'Show all routes', live: 'Live', sim: 'Simulated data', schedOnly: 'Schedule only', updated: 'Position {0} ago', secs: '{0} s', mins: '{0} min', mph: '{0} mph', stopped: 'Stopped', nextBuses: 'Next buses here', noMore: 'No more buses today', locate: 'Stops near me', nearYou: 'Stops near you', locating: 'Finding your location', locOff: 'Location is turned off for this page.', locFar: 'You appear to be outside the bus service area.', ft: '{0} ft', mi: '{0} mi', wheel: 'Wheelchair accessible', bike: 'Bike rack', textSize: 'Change text size', toLang: 'Español', toLangLabel: 'Cambiar a español', phone: 'Track your bus on your phone', scan: 'Point your phone camera at the code.', weather: 'Weather', rain: '{0}% chance of rain', notice: 'Notice', alert: 'Service alert', more: '{0} of {1}', close: 'Close', route: 'Route {0}', showOnly: 'Show only {0} on the map', clearAlert: 'Clear this alert', plan: 'Plan in Google Maps', planLabel: 'Plan a trip in Google Maps (opens in a new tab)', mapLabel: 'Map of bus routes, stops and buses', schedTag: 'scheduled', liveTag: 'live', here: 'You are here', tonight: 'Tonight', today: 'Today' },
-  es: { air: 'Calidad del aire {0}: {1}', all: 'Próxima parada · todas las rutas', next: 'Próxima parada', stopNo: 'Parada n.º {0}', min: 'min', now: 'Ya', bus: 'Autobús {0}', onTime: 'A tiempo', late: '{0} min tarde', early: '{0} min adelantado', sched: 'Programado', noLive: 'sin autobús en vivo', terminal: 'En la terminal', departs: 'Sale de la terminal', toTerminal: 'min a la terminal', toStop: 'min a {0}', toLeave: 'min para salir', nextTrip: 'Próximo viaje {0}', ended: 'El servicio terminó por hoy', noService: 'Hoy no hay servicio', offRoute: 'Fuera de su ruta', detour: 'Desvío', detourHead: 'Ruta {0} en desvío · interrupción en la ruta', detourHeadMany: 'Rutas {0} en desvío · interrupción en la ruta', detourTick: 'DESVÍO DE LA RUTA {0}: el autobús {1} está fuera de su ruta habitual por una interrupción. Próxima parada {2}.', detourNote: 'En desvío por una interrupción en la ruta', finding: 'Identificando su ruta', showAll: 'Mostrar todas las rutas', live: 'En vivo', sim: 'Datos simulados', schedOnly: 'Solo horario', updated: 'Posición hace {0}', secs: '{0} s', mins: '{0} min', mph: '{0} mph', stopped: 'Detenido', nextBuses: 'Próximos autobuses aquí', noMore: 'No hay más autobuses hoy', locate: 'Paradas cerca de mí', nearYou: 'Paradas cerca de usted', locating: 'Buscando su ubicación', locOff: 'La ubicación está desactivada para esta página.', locFar: 'Parece que está fuera del área de servicio.', ft: '{0} pies', mi: '{0} mi', wheel: 'Accesible para sillas de ruedas', bike: 'Portabicicletas', textSize: 'Cambiar el tamaño del texto', toLang: 'English', toLangLabel: 'Switch to English', phone: 'Siga su autobús en su teléfono', scan: 'Apunte la cámara de su teléfono al código.', weather: 'Clima', rain: '{0}% de probabilidad de lluvia', notice: 'Aviso', alert: 'Alerta de servicio', more: '{0} de {1}', close: 'Cerrar', route: 'Ruta {0}', showOnly: 'Mostrar solo {0} en el mapa', clearAlert: 'Quitar este aviso', plan: 'Planear en Google Maps', planLabel: 'Planear un viaje en Google Maps (se abre en otra pestaña)', mapLabel: 'Mapa de rutas, paradas y autobuses', schedTag: 'programado', liveTag: 'en vivo', here: 'Usted está aquí', tonight: 'Esta noche', today: 'Hoy' },
+  en: { all: 'Next stop · all routes', next: 'Next stop', stopNo: 'Stop No. {0}', min: 'min', now: 'Now', bus: 'Bus {0}', onTime: 'On time', late: '{0} min late', early: '{0} min early', sched: 'Scheduled', noLive: 'no live bus', terminal: 'At the terminal', departs: 'Departs the terminal', toTerminal: 'min to the terminal', toStop: 'min to {0}', toLeave: 'min until it leaves', nextTrip: 'Next trip {0}', ended: 'Service has ended for today', noService: 'No service today', offRoute: 'Off its route', detour: 'Detour', detourHead: 'Route {0} on detour · route disruption', detourHeadMany: 'Routes {0} on detour · route disruption', detourTick: 'ROUTE {0} DETOUR: Bus {1} is off its usual route because of a route disruption. Next stop {2}.', detourNote: 'On a detour because of a route disruption', finding: 'Working out its route', showAll: 'Show all routes', live: 'Live', sim: 'Simulated data', schedOnly: 'Schedule only', updated: 'Position {0} ago', secs: '{0} s', mins: '{0} min', mph: '{0} mph', stopped: 'Stopped', nextBuses: 'Next buses here', noMore: 'No more buses today', locate: 'Stops near me', nearYou: 'Stops near you', locating: 'Finding your location', locOff: 'Location is turned off for this page.', locFar: 'You appear to be outside the bus service area.', ft: '{0} ft', mi: '{0} mi', wheel: 'Wheelchair accessible', bike: 'Bike rack', textSize: 'Change text size', toLang: 'Español', toLangLabel: 'Cambiar a español', planT: 'Plan your trip', planS: 'Scan the code, then choose where you are going in Google Maps.', rain: '{0}% chance of rain', alert: 'Service alert', more: '{0} of {1}', close: 'Close', route: 'Route {0}', showOnly: 'Show only {0} on the map', clearAlert: 'Clear this alert', plan: 'Plan in Google Maps', planLabel: 'Plan a trip in Google Maps (opens in a new tab)', mapLabel: 'Map of bus routes, stops and buses', schedTag: 'scheduled', liveTag: 'live', here: 'You are here', tonight: 'Tonight', today: 'Today' },
+  es: { all: 'Próxima parada · todas las rutas', next: 'Próxima parada', stopNo: 'Parada n.º {0}', min: 'min', now: 'Ya', bus: 'Autobús {0}', onTime: 'A tiempo', late: '{0} min tarde', early: '{0} min adelantado', sched: 'Programado', noLive: 'sin autobús en vivo', terminal: 'En la terminal', departs: 'Sale de la terminal', toTerminal: 'min a la terminal', toStop: 'min a {0}', toLeave: 'min para salir', nextTrip: 'Próximo viaje {0}', ended: 'El servicio terminó por hoy', noService: 'Hoy no hay servicio', offRoute: 'Fuera de su ruta', detour: 'Desvío', detourHead: 'Ruta {0} en desvío · interrupción en la ruta', detourHeadMany: 'Rutas {0} en desvío · interrupción en la ruta', detourTick: 'DESVÍO DE LA RUTA {0}: el autobús {1} está fuera de su ruta habitual por una interrupción. Próxima parada {2}.', detourNote: 'En desvío por una interrupción en la ruta', finding: 'Identificando su ruta', showAll: 'Mostrar todas las rutas', live: 'En vivo', sim: 'Datos simulados', schedOnly: 'Solo horario', updated: 'Posición hace {0}', secs: '{0} s', mins: '{0} min', mph: '{0} mph', stopped: 'Detenido', nextBuses: 'Próximos autobuses aquí', noMore: 'No hay más autobuses hoy', locate: 'Paradas cerca de mí', nearYou: 'Paradas cerca de usted', locating: 'Buscando su ubicación', locOff: 'La ubicación está desactivada para esta página.', locFar: 'Parece que está fuera del área de servicio.', ft: '{0} pies', mi: '{0} mi', wheel: 'Accesible para sillas de ruedas', bike: 'Portabicicletas', textSize: 'Cambiar el tamaño del texto', toLang: 'English', toLangLabel: 'Switch to English', planT: 'Planee su viaje', planS: 'Escanee el código y elija su destino en Google Maps.', rain: '{0}% de probabilidad de lluvia', alert: 'Alerta de servicio', more: '{0} de {1}', close: 'Cerrar', route: 'Ruta {0}', showOnly: 'Mostrar solo {0} en el mapa', clearAlert: 'Quitar este aviso', plan: 'Planear en Google Maps', planLabel: 'Planear un viaje en Google Maps (se abre en otra pestaña)', mapLabel: 'Mapa de rutas, paradas y autobuses', schedTag: 'programado', liveTag: 'en vivo', here: 'Usted está aquí', tonight: 'Esta noche', today: 'Hoy' },
 };
 let lang = WORDS[Q.get('lang')] ? Q.get('lang') : WORDS[store.get('lct-lang')] ? store.get('lct-lang') : (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en';
 const t = (k, ...a) => (WORDS[lang][k] ?? WORDS.en[k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i]);
@@ -274,6 +310,25 @@ function localTime(ms) {
 let demoShift = 0;
 if (DEMO && /^\d{1,2}:\d\d$/.test(DEMO)) { const [h, m] = DEMO.split(':').map(Number); demoShift = (h * 3600 + m * 60 - localTime(Date.now()).sec) * 1000; }
 const nowMs = () => Date.now() + demoShift;
+// ---------- daylight or night glass ----------
+// Daylight glass while the sun is up over Lake Charles, night glass when it is down. ?look=day or ?look=night holds one.
+const LOOK = Q.get('look');
+function sunUp(ms) {
+  const k = Math.PI / 180, d = ms / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * k;
+  const L = (280.459 + .98564736 * d + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * k, e = 23.439 * k;
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const ha = ((18.697374558 + 24.06570982441908 * d) * 15 - 93.217) * k - ra;
+  return Math.asin(Math.sin(30.224 * k) * Math.sin(dec) + Math.cos(30.224 * k) * Math.cos(dec) * Math.cos(ha)) / k > -.8;
+}
+let day = null;
+function setLook() {
+  const now = LOOK === 'day' ? true : LOOK === 'night' ? false : sunUp(nowMs());
+  if (now === day) return;
+  day = now;
+  document.documentElement.classList.toggle('day', day);
+  document.querySelector('meta[name=theme-color]').content = day ? '#f4f8fc' : '#0b1428';
+  if (map) map.setOptions({ styles: mapStyle(), backgroundColor: day ? '#e3eaf0' : '#16233f' });
+}
 const clockText = sec => { const h = Math.floor(sec / 3600) % 24, m = Math.floor(sec % 3600 / 60); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); };
 function runsOn(id, lt) {
   const s = NET.services[id];
@@ -366,6 +421,19 @@ const etaClass = s => s <= 60 ? 'en' : s <= 300 ? 'es' : s <= 900 ? 'eo' : 'ef';
 // do not need the map. Everything that draws on the map waits for mapReady(). The key is the Worker setting
 // GOOGLE_MAPS_BROWSER_KEY, limited to the Maps JavaScript API and the website https://r3ai.dev/*.
 const MAPS_KEY = "__MAPS_KEY__";
+// Google's map in the colours of the look, quiet enough that the five route colours stand out; businesses and Google's own transit lines hidden
+const paint = (featureType, elementType, color) => ({ featureType, elementType, stylers: [{ color }] });
+const mapStyle = () => [
+  { featureType: 'poi', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] }, { featureType: 'poi.business', stylers: [{ visibility: 'off' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'simplified' }, { saturation: -60 }] },
+  ...(day ? [
+    paint('all', 'labels.text.fill', '#5a6c83'), paint('all', 'labels.text.stroke', '#eef3f7'), paint('landscape', 'geometry', '#e3eaf0'), paint('poi', 'geometry', '#dbe5ea'), paint('poi.park', 'geometry', '#d3e4d8'), paint('water', 'geometry', '#9fcdec'),
+    paint('road', 'geometry.fill', '#fcfdff'), paint('road', 'geometry.stroke', '#d3dce6'), paint('road.highway', 'geometry.fill', '#c6d3e2'), paint('road.highway', 'geometry.stroke', '#aebfd2'),
+  ] : [
+    paint('all', 'labels.text.fill', '#8fa6cf'), paint('all', 'labels.text.stroke', '#14203a'), paint('administrative', 'geometry', '#2b3d63'), paint('landscape', 'geometry', '#16233f'), paint('poi', 'geometry', '#182847'), paint('poi.park', 'geometry', '#17304a'), paint('water', 'geometry', '#183e70'),
+    paint('road', 'geometry.fill', '#263960'), paint('road', 'geometry.stroke', '#16233f'), paint('road.arterial', 'geometry.fill', '#30466f'), paint('road.highway', 'geometry.fill', '#4a6392'), paint('road.highway', 'geometry.stroke', '#263a60'),
+  ]),
+];
 const smallScreen = () => window.matchMedia('(max-width:900px),(max-height:520px)').matches;
 let map = null, G = null, HtmlMarker = null, info = null;
 const lines = {}, stopMarks = {}, shapeBox = pts => pts.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [90, 180, -90, -180]);
@@ -374,6 +442,30 @@ for (const r of NET.routes) boxOf[r.id] = shapeBox(r.shape);
 for (const id in NET.stops) if (STOP_ROUTES[id]) stopMarks[id] = null;   // filled with markers once the map is up
 let selected = null, fittedSize = null, openStop = null, openBus = null;
 let touched = false; // once the rider has moved the map themselves, only a real change of screen shape re-centres it
+// The glass panels float over the map, so the routes are centred in what is left clear between them.
+const stacked = () => window.matchMedia('(max-width:900px) and (orientation:portrait),(max-width:600px)').matches;
+function mapPad() {
+  const m = $('map').getBoundingClientRect(), pad = { top: 16, right: 16, bottom: 16, left: 16 };
+  const s = $('sidebar').getBoundingClientRect();
+  if (!stacked()) pad.right = Math.max(16, m.right - s.left + 20);
+  for (const id of ['head', 'alert', 'phone']) {
+    const r = $(id).getBoundingClientRect();
+    if (!r.height) continue;
+    if (r.top + r.height / 2 < m.top + m.height / 2) pad.top = Math.max(pad.top, r.bottom - m.top + 14); else pad.bottom = Math.max(pad.bottom, m.bottom - r.top + 12);
+  }
+  if (pad.top + pad.bottom > m.height * .7) pad.top = pad.bottom = 16;   // a very short map: use all of it
+  return pad;
+}
+const clearSize = () => { const p = mapPad(), m = $('map'); return { x: m.offsetWidth - p.left - p.right, y: m.offsetHeight - p.top - p.bottom }; };
+// A pop-up that has just opened under a panel slides into the clear.
+let popNew = false;
+function clearPop() {
+  const el = document.querySelector('.gm-style-iw-c'); if (!el || !map) return;
+  const r = el.getBoundingClientRect(), m = $('map').getBoundingClientRect(), p = mapPad();
+  const over = (lo, hi, a, b) => lo < a ? lo - a : hi > b ? Math.min(hi - b, lo - a) : 0;
+  const dx = over(r.left, r.right, m.left + p.left, m.right - p.right), dy = over(r.top, r.bottom, m.top + p.top, m.bottom - p.bottom);
+  if (dx || dy) map.panBy(dx, dy);
+}
 const inBox = (b, p, pad = 0) => { const dy = (b[2] - b[0]) * pad, dx = (b[3] - b[1]) * pad; return p[0] >= b[0] - dy && p[0] <= b[2] + dy && p[1] >= b[1] - dx && p[1] <= b[3] + dx; };
 const latLngBounds = b => new G.LatLngBounds({ lat: b[0], lng: b[1] }, { lat: b[2], lng: b[3] });
 
@@ -391,11 +483,11 @@ function mapReady() {
   };
   map = new G.Map($('map'), {
     center: { lat: NET.routes[0].shape[0][0], lng: NET.routes[0].shape[0][1] }, zoom: 13, clickableIcons: false,
-    disableDefaultUI: true, zoomControl: !LOBBY, gestureHandling: 'greedy', keyboardShortcuts: false, backgroundColor: '#dfe7ea',
-    // turned down so the five route colours stand out; businesses and Google's own transit lines hidden
-    styles: [{ stylers: [{ saturation: -40 }] }, { featureType: 'poi.business', stylers: [{ visibility: 'off' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }],
+    disableDefaultUI: true, zoomControl: !LOBBY, zoomControlOptions: { position: stacked() ? G.ControlPosition.RIGHT_BOTTOM : G.ControlPosition.LEFT_CENTER }, gestureHandling: 'greedy', keyboardShortcuts: false,
+    backgroundColor: day ? '#e3eaf0' : '#16233f', styles: mapStyle(),
   });
   info = new G.InfoWindow({ maxWidth: 300 });
+  info.addListener('domready', () => { if (popNew) { popNew = false; setTimeout(clearPop, 350); } });
   info.addListener('closeclick', () => { openStop = null; openBus = null; });
   for (const r of NET.routes) {
     lines[r.id] = new G.Polyline({ map, path: r.shape.map(p => ({ lat: p[0], lng: p[1] })), strokeColor: r.color, strokeWeight: 5, strokeOpacity: .85, zIndex: 2 });
@@ -407,7 +499,7 @@ function mapReady() {
     stopMarks[id] = new G.Marker({ map, position: { lat, lng: lon }, icon: dot, title: name, zIndex: 5, optimized: true });
     stopMarks[id].addListener('click', () => showStop(id));
   }
-  if (mapTools) map.controls[G.ControlPosition.LEFT_TOP].push(mapTools);
+  if (mapTools) map.controls[G.ControlPosition.LEFT_CENTER].push(mapTools);
   map.addListener('zoom_changed', showArrows);
   map.addListener('dragstart', () => { touched = true; });
   styleSelection(); fit(); placeBuses(); if (me) showMe();
@@ -425,13 +517,13 @@ function showArrows() {
 }
 function fit(box) {
   if (!map) return;
-  map.fitBounds(latLngBounds(box || (selected ? boxOf[selected] : routeBox)), 14);
-  fittedSize = { x: $('map').offsetWidth, y: $('map').offsetHeight };
+  map.fitBounds(latLngBounds(box || (selected ? boxOf[selected] : routeBox)), mapPad());
+  fittedSize = clearSize();
 }
 // Re-centre when the map area changes: a phone turned on its side, or an alert banner arriving on a screen nobody has touched.
 let fitTimer = null;
-function mapResized() { clearTimeout(fitTimer); fitTimer = setTimeout(() => { const s = { x: $('map').offsetWidth, y: $('map').offsetHeight }; if (!fittedSize || Math.abs(s.x - fittedSize.x) > 100 || Math.abs(s.y - fittedSize.y) > (touched ? 100 : 30)) fit(); }, 250); }
-if ('ResizeObserver' in window) new ResizeObserver(mapResized).observe($('map')); else window.addEventListener('resize', mapResized);
+function mapResized() { clearTimeout(fitTimer); fitTimer = setTimeout(() => { const s = clearSize(); if (!fittedSize || Math.abs(s.x - fittedSize.x) > 100 || Math.abs(s.y - fittedSize.y) > (touched ? 100 : 30)) fit(); }, 250); }
+if ('ResizeObserver' in window) { const ro = new ResizeObserver(mapResized); for (const id of ['map', 'head', 'alert', 'sidebar']) ro.observe($(id)); } else window.addEventListener('resize', mapResized);
 
 // Tap a route (its card or its line) to show only that route.
 function styleSelection() {
@@ -508,7 +600,7 @@ function stopHtml(id) {
   return `<div class="pp"><h3>${esc(NET.stops[id][0])}</h3><div class="sub">${t('stopNo', esc(id))} · ${t('nextBuses')}</div><ul>` + (list.length ? list.map(a =>
     `<li>${badge(a.r)}<span class="nm">${esc(a.r.short)}</span><span class="tm">${etaText(a.sec)}</span><span class="tg ${a.live ? (a.delay >= LATE ? 'lt' : 'lv') : ''}">${a.live ? (a.delay >= LATE || a.delay <= EARLY ? delayText(a.delay) : t('liveTag')) : t('schedTag')}</span></li>`).join('') : `<li>${t('noMore')}</li>`) + '</ul></div>';
 }
-function showStop(id) { if (!map) return; openStop = id; openBus = null; info.setOptions({ pixelOffset: new G.Size(0, -4) }); info.setContent(stopHtml(id)); info.setPosition({ lat: NET.stops[id][1], lng: NET.stops[id][2] }); info.open({ map }); }
+function showStop(id) { if (!map) return; popNew = true; openStop = id; openBus = null; info.setOptions({ pixelOffset: new G.Size(0, -4) }); info.setContent(stopHtml(id)); info.setPosition({ lat: NET.stops[id][1], lng: NET.stops[id][2] }); info.open({ map }); }
 function busHtml(v) {
   const r = v.route && ROUTES[v.route], st = r && routeStatus(r);
   const age = v.age < 90 ? t('secs', v.age) : t('mins', Math.round(v.age / 60));
@@ -520,7 +612,7 @@ function busHtml(v) {
   if (r && (r.wheelchair || r.bikes)) h += `<p>${[r.wheelchair && '&#9855; ' + t('wheel'), r.bikes && '&#128690; ' + t('bike')].filter(Boolean).join('<br>')}</p>`;
   return h + '</div>';
 }
-function showBus(id) { const b = buses[id]; if (!b || !map) return; openBus = id; openStop = null; info.setOptions({ pixelOffset: new G.Size(0, -20) }); info.setContent(busHtml(b.v)); info.setPosition({ lat: b.cur.lat, lng: b.cur.lon }); info.open({ map }); }
+function showBus(id) { const b = buses[id]; if (!b || !map) return; popNew = true; openBus = id; openStop = null; info.setOptions({ pixelOffset: new G.Size(0, -20) }); info.setContent(busHtml(b.v)); info.setPosition({ lat: b.cur.lat, lng: b.cur.lon }); info.open({ map }); }
 
 // ---------- route cards ----------
 const cards = {}; let tickerHtml = '';
@@ -532,6 +624,15 @@ for (const r of NET.routes) {
   $('cards').appendChild(el);
   const q = s => el.querySelector(s);
   cards[r.id] = { el, name: q('h2'), sl: q('.sl'), lbl: q('.stop-lbl'), stop: q('.next-sn'), no: q('.stop-no'), row: q('.eta-row'), num: q('.eta-num'), unit: q('.eta-lbl'), bar: q('.pb-w'), fill: q('.pb-f') };
+}
+// Shrink a long name until it fits its line, rather than cut it off (less far on phones, where the type is small already).
+const wide = window.matchMedia('(min-width:901px) and (min-height:521px)');
+function fitText(el) {
+  el.style.fontSize = '';
+  if (!el.clientWidth) return;
+  const g = document.createRange(); g.selectNodeContents(el);
+  const need = g.getBoundingClientRect().width, room = el.clientWidth;
+  if (need > room) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * Math.max(wide.matches ? .55 : size ? .68 : .8, room / need * .98) + 'px';
 }
 function renderCards() {
   const ticks = [], detours = [];
@@ -562,6 +663,7 @@ function renderCards() {
     c.stop.textContent = stop; c.stop.className = quiet ? 'no-bus' : 'next-sn';
     if (near) { const sm = document.createElement('small'); sm.textContent = ' · ' + near; c.stop.appendChild(sm); }
     c.row.hidden = eta == null; c.bar.hidden = prog == null;
+    fitText(c.name); fitText(c.stop); fitText(c.sl);
     // the number takes the status line's colour: green on time, yellow late, red very late, blue early, grey with no live bus
     if (eta != null) { const now = eta < 45; c.num.textContent = now ? '\u2605' : Math.round(eta / 60); c.num.className = 'eta-num ' + cls; c.unit.textContent = now ? t('now') : unit; }
     if (prog != null) c.fill.style.width = Math.round(Math.min(1, prog) * 100) + '%';
@@ -569,7 +671,7 @@ function renderCards() {
     c.el.setAttribute('aria-label', [routeName(r), onDetour ? t('detourNote') : '', status, (s.kind === 'live' || s.kind === 'sched' ? t('next') + ' ' : '') + stop + (noText ? ', ' + noText : '') + (near ? ', ' + near : ''), spoken].filter(Boolean).join(', '));
     ticks.push(t('route', r.id) + ': ' + stop + (near ? ' ' + near : '') + (spoken ? ', ' + spoken : '') + (s.kind === 'live' && !s.detour && (s.delay >= LATE || s.delay <= EARLY) ? ' (' + delayText(s.delay) + ')' : ''));
   }
-  const notes = (DATA ? DATA.alerts : []).map(a => said(a, 'title'));
+  const notes = (DATA ? DATA.alerts : []).map(a => said(a, 'title') + (a.kind === 'notice' && said(a, 'body') ? ': ' + said(a, 'body') : '')); // the ticker is the only place a notice shows, so it carries the whole of it
   // detours lead the ticker in bold red, and repeat at the end so one is never far off on a long scroll
   const flags = detours.map(d => `<b class="tk-d">\u26A0 ${esc(t('detourTick', d.r.id, d.bus, d.stop))}</b>`);
   const html = [...flags, ...notes.map(esc), ...ticks.map(esc), ...flags].join('   •   ');
@@ -616,30 +718,7 @@ $('alert-x').addEventListener('click', () => {
 });
 setInterval(() => { if (alertList.length > 1 && !$('alert').classList.contains('open')) { alertAt++; showAlert(); } }, 9000);
 
-// ---------- lobby panel ----------
-// the US EPA air quality words, for the Spanish side of the lobby panel
-const AIR_ES = { 'Good': 'Buena', 'Moderate': 'Moderada', 'Unhealthy for sensitive groups': 'Dañina para grupos sensibles', 'Unhealthy': 'Dañina', 'Very unhealthy': 'Muy dañina', 'Hazardous': 'Peligrosa' };
-let slide = 0, qrSvg = '';
-function lobbySlides() {
-  const out = [], w = DATA && DATA.weather;
-  if (w) out.push(`<h3>${t('weather')}</h3><div class="row"><div class="big">${Math.round(w.temp)}&deg;</div><p>${esc(w.text)}${w.rain ? '<br>' + t('rain', w.rain) : ''}</p></div>${w.next[0] ? `<p style="margin-top:8px">${esc(w.next[0].name)}: ${Math.round(w.next[0].temp)}&deg;, ${esc(w.next[0].text)}</p>` : ''}${w.aqi ? `<p style="margin-top:4px">${t('air', w.aqi.value, lang === 'en' ? w.aqi.category : AIR_ES[w.aqi.category] || w.aqi.category)}</p>` : ''}`);
-  for (const a of (DATA ? DATA.alerts : []).filter(a => a.kind === 'notice')) out.push(`<h3>${t('notice')}</h3><p><b>${esc(said(a, 'title'))}</b></p><p style="margin-top:4px">${esc(said(a, 'body'))}</p>`);
-  if (qrSvg) out.push(`<h3>${t('phone')}</h3><div class="row"><div class="qr">${qrSvg}</div><p>${t('scan')}</p></div>`);
-  return out;
-}
-function renderLobby() {
-  if (!LOBBY) return;
-  const s = lobbySlides(), el = $('lobby');
-  el.hidden = !s.length;
-  if (s.length) el.innerHTML = s[slide % s.length] + (s.length > 1 ? `<div class="dots">${s.map((_, i) => `<i class="${i === slide % s.length ? 'on' : ''}"></i>`).join('')}</div>` : '');
-}
-if (LOBBY) {
-  setInterval(() => { slide++; renderLobby(); }, 12000);
-  // The code opens this same page, without the lobby setting, on a rider's phone.
-  const s = document.createElement('script'); s.src = 'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js';
-  s.onload = () => { try { const q = qrcode(0, 'M'); q.addData(location.origin + location.pathname); q.make(); qrSvg = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); renderLobby(); } catch (e) {} };
-  document.head.appendChild(s);
-}
+$('phone').hidden = !LOBBY;
 
 // ---------- stops near me ----------
 let me = null, meMark = null, toastTimer = 0;
@@ -681,7 +760,7 @@ function showMe() {
 }
 let locateLink = null, planBtn = null, mapTools = null;
 if (!LOBBY) {
-  // the stops-near-you and Plan in Google Maps buttons, top left on the map (added to the map once it loads)
+  // the stops-near-you and Plan in Google Maps buttons, on the left side of the map (added to the map once it loads)
   mapTools = document.createElement('div'); mapTools.className = 'gbar';
   locateLink = document.createElement('a'); locateLink.className = 'locate'; locateLink.href = '#'; locateLink.innerHTML = '&#9678;'; locateLink.setAttribute('role', 'button');
   locateLink.addEventListener('click', e => { e.preventDefault(); locate(); });
@@ -701,6 +780,7 @@ $('show-all').addEventListener('click', () => select(null));
 function renderWords() {
   document.documentElement.lang = lang;
   $('side-title').textContent = t('all');
+  $('phone-t').textContent = t('planT'); $('phone-s').textContent = t('planS');
   $('show-all').textContent = t('showAll');
   $('btn-lang').textContent = lang === 'en' ? 'ES' : 'EN'; $('btn-lang').setAttribute('aria-label', t('toLangLabel')); $('btn-lang').title = t('toLang');
   $('btn-text').setAttribute('aria-label', t('textSize')); $('btn-text').title = t('textSize');
@@ -711,7 +791,8 @@ function renderWords() {
 }
 
 function render() {
-  renderWords(); renderHead(); renderCards(); placeBuses(); renderNear(); renderLobby();
+  setLook();
+  renderWords(); renderHead(); renderCards(); placeBuses(); renderNear();
   if (map && info.isOpen) {
     if (openStop) info.setContent(stopHtml(openStop));
     else if (openBus && buses[openBus]) { info.setContent(busHtml(buses[openBus].v)); info.setPosition({ lat: buses[openBus].cur.lat, lng: buses[openBus].cur.lon }); }
@@ -722,7 +803,8 @@ const clockShort = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numer
 const narrow = window.matchMedia('(max-width:600px)');
 const tick = () => { $('clock').textContent = (narrow.matches ? clockShort : clockFmt).format(new Date(nowMs())); }; // a phone has no room for the seconds
 tick(); setInterval(tick, 1000);
-applySize(); render(); fit(); // the first fit comes after the cards, because on a phone they set how tall the map is
+setLook(); applySize(); render(); fit(); // the first fit comes after the cards, because on a phone they set how tall the map is
+if (document.fonts) document.fonts.ready.then(render); // names are fitted to the real type once it has loaded
 poll(); setInterval(poll, 10000);
 setInterval(() => { if (Date.now() - dataAt > 14000) render(); }, 15000); // keep the countdowns moving if the live service is quiet
 </script>
