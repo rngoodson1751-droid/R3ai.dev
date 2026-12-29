@@ -191,6 +191,7 @@ noscript{display:block;padding:1rem;background:#5a3d00;color:#fff;position:relat
 }
 @media (min-width:901px) and (min-height:521px) and (max-height:860px){header{height:5.6rem}.logo{width:min(3.7rem,15cqi);height:min(3.7rem,15cqi)}.phone svg{width:8.0625rem;height:8.0625rem}}
 
+@media (min-width:901px) and (min-height:521px) and (max-height:1040px){.phone svg{width:8.0625rem;height:8.0625rem}}
 @media (min-width:901px) and (max-width:1500px){.phone span{display:none}.phone div{max-width:6rem}}
 
 /* ---------- phones and small tablets: each route is one compact row ---------- */
@@ -425,7 +426,7 @@ const MAPS_KEY = "__MAPS_KEY__";
 const paint = (featureType, elementType, color) => ({ featureType, elementType, stylers: [{ color }] });
 const mapStyle = () => [
   { featureType: 'poi', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] }, { featureType: 'poi.business', stylers: [{ visibility: 'off' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-  { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'simplified' }, { saturation: -60 }] },
+  { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },   // highway shields show through the clear glass as pale blobs behind the times
   ...(day ? [
     paint('all', 'labels.text.fill', '#5a6c83'), paint('all', 'labels.text.stroke', '#eef3f7'), paint('landscape', 'geometry', '#e3eaf0'), paint('poi', 'geometry', '#dbe5ea'), paint('poi.park', 'geometry', '#d3e4d8'), paint('water', 'geometry', '#9fcdec'),
     paint('road', 'geometry.fill', '#fcfdff'), paint('road', 'geometry.stroke', '#d3dce6'), paint('road.highway', 'geometry.fill', '#c6d3e2'), paint('road.highway', 'geometry.stroke', '#aebfd2'),
