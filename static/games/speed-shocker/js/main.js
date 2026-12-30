@@ -66,7 +66,7 @@ let dpr = Math.min(devicePixelRatio || 1, Q.pr);
   await stage(74, 'Fitting the armor'); wear(save.mk); const P0 = W.on('cauldron', 0, 36); G.pos.set(P0.x, P0.y, P0.z); suit.root.position.set(P0.x, P0.y + 1.35, P0.z);
   mis = G.mis = makeMissions(G); W.setProgress(save.done); W.bubbles.forEach(b => b.popBubble = () => { b.gone = 9; b.visible = false; fx.burst(b.position, 34, ['#9fe8ff', '#ffb0f4', '#fff0a0'], 12, .6, .8, 3); sound.pop(); bl.charge(.02); }); save.photons.forEach(i => { if (W.photons[i]) W.photons[i].visible = false; }); initInput(canvas, onMode); onMode();
   await stage(88, 'Waking up C.L.A.R.U.S.'); frame(performance.now(), true); await stage(100, 'Ready'); $('#load').classList.add('off'); setTimeout(() => $('#load').remove(), 900); title(true);
-  window.SS = G; G.mis = mis; G.setMode = m => mode = m; G.C = cam; G.wear = wear; requestAnimationFrame(frame); document.title = 'Speed Shocker';
+  window.SS = G; G.suitTilt = () => bodyPitch; G.mis = mis; G.setMode = m => mode = m; G.C = cam; G.wear = wear; requestAnimationFrame(frame); document.title = 'Speed Shocker';
 })();
 
 /* ---------- menus ---------- */
@@ -89,23 +89,35 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && mod
 
 G.breakIt = (b, dir) => { b.broken = 1; fx.shatter(b.position, Q.debris / 3 | 0, dir, 26, 1.1); fx.burst(b.position, 110, ['#ff3ad0', '#b04aff', '#ffd24a'], 34, 1.2, 1.3, 9); fx.ring(b.position, 26, '#ff8af0', .7, camera.position); sound.smash(); G.kick(1); bl.charge(.1); };
 G.solidTop = (x, z) => { let y = -999; for (const id in isles) { const I = isles[id]; if (Math.hypot(x - I.x, z - I.z) < I.r * 1.1) y = Math.max(y, I.top(x, z)); } return y; };
+/* ---------- full screen ---------- */
+const root = document.documentElement, fsOn = () => document.fullscreenElement || document.webkitFullscreenElement, installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+const fsBtns = [...document.querySelectorAll('[data-fs]')]; if (installed && !fsOn()) fsBtns.forEach(b => b.hidden = true);
+async function toggleFull() { sound.click(); const req = root.requestFullscreen || root.webkitRequestFullscreen; try { if (fsOn()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { if (!req) throw 0; await req.call(root, { navigationUI: 'hide' }); } } catch { if (mode === 'play') pause(true); $('#fshow').hidden = false; $('#fsok').focus(); } }      // iPhones refuse, so show the Home Screen steps instead
+fsBtns.forEach(b => b.addEventListener('click', toggleFull)); $('#fsok').onclick = () => { $('#fshow').hidden = true; };
+const fsMark = () => { const on = !!fsOn(); fsBtns.forEach(b => { b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'); b.querySelector('path').setAttribute('d', on ? 'M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6' : 'M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6'); const s = b.querySelector('span'); if (s) s.textContent = on ? 'Leave full screen' : 'Full screen'; }); resize = true; }; for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, fsMark);
+
 /* ---------- flight ---------- */
 const f = V(), rt = V(), wish = V(), foot = V(), tv = V(), tv2 = V(), UP = V(0, 1, 0);
 const solid = p => { for (const id in isles) { const I = isles[id], d = Math.hypot(p.x - I.x, p.z - I.z); if (d < I.r + 4 && p.y > I.y - I.depth && p.y < (id === 'castle' && d < 24 ? I.y + 60 : I.top(p.x, p.z) + 2)) return true; } return Math.hypot(p.x, p.z) < 11 && p.y > 0 && p.y < 14; };
 function fly(dt) {
   const st = Math.hypot(input.mx, input.my); if (input.lx || input.ly) cam.idle = 0; else cam.idle += dt;
-  cam.yaw -= input.lx; cam.pitch = clamp(cam.pitch - input.ly, -1.25, 1.2);
+  cam.yaw -= input.lx; { const top = input.touch || input.pad ? .95 : 1.2; cam.pitch = clamp(cam.pitch - input.ly, -top, top); }
   let mx = input.mx, my = input.my, up = input.up - input.down || (input.lift || 0) * .8, guide = input.guide && G.hasTarget; boosting = input.boost && !(G.dash > 0);
-  cam.yaw -= mx * dt * (boosting ? 1.25 : 1.75) * (my < -.3 ? -.4 : 1);
+  // The left stick is the throttle: any push sends him forward, laid out flat, and the right stick aims him. Straight back is the brake.
+  const sticks = input.touch || input.pad, brake = my < -.6 && Math.abs(mx) < .6, go = st > .12 && !brake && !guide; G.off = Math.max(0, (G.off || 0) - dt);
+  if (go) my = Math.max(.6, Math.min(1, st * 1.1)); else if (brake) my = -.3;
+  cam.yaw -= mx * dt * (sticks ? .75 : boosting ? 1.25 : 1.75);
   tv.copy(G.target).sub(G.pos); const td = tv.length(), th = Math.hypot(tv.x, tv.z);
   if (guide) { let ty = Math.atan2(tv.x, tv.z), tp = Math.atan2(tv.y, th); tv2.copy(tv).normalize(); for (const k of [14, 30, 48]) if (k < td - 12) { foot.copy(G.pos).addScaledVector(tv2, k); if (solid(foot)) { tp = Math.max(tp, .75); break; } } cam.yaw += angDiff(cam.yaw, ty) * (1 - Math.exp(-3.2 * dt)); cam.pitch = damp(cam.pitch, tp, 3, dt); my = td > 9 + (G.standoff || 0) ? 1 : 0; mx = 0; if (td > 120) boosting = true; }
-  else if (cam.idle > 1.2 && st > .3) { let want = -.04; if (G.hasTarget && my > .3 && Math.abs(angDiff(cam.yaw, Math.atan2(tv.x, tv.z))) < .7 && td < 320) want = clamp(Math.atan2(tv.y, th), -.8, .8); cam.pitch = damp(cam.pitch, want, 1.3, dt); }     // gentle altitude help
+  else if (cam.idle > (sticks ? 2.2 : 1.2) && st > .3) { let want = -.04; if (G.hasTarget && go && Math.abs(angDiff(cam.yaw, Math.atan2(tv.x, tv.z))) < .7 && td < 320) want = clamp(Math.atan2(tv.y, th), -.8, .8); cam.pitch = damp(cam.pitch, want, 1.3, dt); }     // gentle altitude help
   if (boosting && st < .15 && !guide) my = 1;
   const cp = Math.cos(cam.pitch); f.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp); rt.set(-Math.cos(cam.yaw), 0, Math.sin(cam.yaw));
-  const grounded = ground !== null && G.pos.y - ground < .25 && up <= 0 && !boosting; if (grounded) { f.y = 0; f.normalize(); }
-  const max = (boosting ? (save.mk === 2 ? 86 : 80) : grounded ? 13 : 29) * (guide && td < 40 ? clamp(td / 40, .25, 1) : 1); wish.set(0, 0, 0).addScaledVector(f, my).addScaledVector(rt, mx * .55); if (wish.length() > 1) wish.normalize(); wish.multiplyScalar(max); wish.y += up * 24; if (grounded && wish.y <= 0) wish.y = -3;
+  // running start, then a leap into flight
+  let grounded = ground !== null && G.pos.y - ground < .25 && up <= 0 && !boosting && !guide && G.off <= 0; G.runT = grounded && go && !(G.landT > 0) ? (G.runT || 0) + dt : 0;
+  if (G.runT > .3 && input.ly <= 0) { G.off = .7; G.runT = 0; grounded = false; G.vel.y = 15; cam.pitch = Math.max(cam.pitch, .1); f.y = Math.max(f.y, .1); sound.dash(); fx.ring(tv2.copy(G.pos).setY(G.pos.y + .4), 9, '#6fd0ff', .5); } if (grounded) { f.y = 0; f.normalize(); }
+  const max = (boosting ? (save.mk === 2 ? 86 : 80) : grounded ? 13 : 32) * (guide && td < 40 ? clamp(td / 40, .25, 1) : 1); wish.set(0, 0, 0).addScaledVector(f, my).addScaledVector(rt, mx * (sticks ? .2 : .4)); if (wish.length() > 1) wish.normalize(); wish.multiplyScalar(max); wish.y += up * 24; if (grounded && wish.y <= 0) wish.y = -3;
   if (take('smash') && G.dash <= -.28) { let best = null, bd = 48; for (const b of G.breakables) { if (b.broken) continue; tv2.copy(b.position).sub(G.pos); tv2.y += b.r * .4; const d = tv2.length(); if (d < bd && (tv2.normalize().dot(f) > .25 || d < 16)) { bd = d; best = b; } } G.dash = best ? Math.max(.4, bd / 90 + .12) : .42; G.dashD = (best ? tv2.copy(best.position).setY(best.position.y + best.r * .4).sub(G.pos) : tv2.copy(f)).normalize().clone(); sound.dash(); fx.zap(.6); fx.ring(G.pos, 10, '#ffd24a', .4, camera.position); G.kick(.25); }
-  G.dash -= dt; if (G.dash > 0) G.vel.lerp(tv2.copy(G.dashD).multiplyScalar(96), 1 - Math.exp(-22 * dt)); else G.vel.lerp(wish, 1 - Math.exp(-(st > .1 || up || guide || boosting ? 2.6 : 2.0) * dt * (grounded ? 3 : 1)));
+  G.dash -= dt; if (G.dash > 0) G.vel.lerp(tv2.copy(G.dashD).multiplyScalar(96), 1 - Math.exp(-22 * dt)); else G.vel.lerp(wish, 1 - Math.exp(-(go ? boosting ? 4.6 : 6.5 : up || guide || boosting ? 2.6 : 2.2) * dt * (grounded ? 3 : 1)));
   if (boosting && !G.wasB) { sound.boost(); fx.ring(tv2.copy(G.pos).addScaledVector(G.vel, .05), 13, '#6fd0ff', .5, camera.position); G.kick(.3); } G.wasB = boosting;
   G.pos.addScaledVector(G.vel, dt); foot.copy(G.pos); const r = collide(foot, G.vel, 1.1); G.pos.copy(foot); ground = r.ground; if (r.hit > 20 && ground !== null && Math.abs(G.pos.y - ground) < .3 && G.vel.y > -4 && !G.landT) { G.landT = .85; G.vel.multiplyScalar(.15); sound.land(); fx.ring(tv2.copy(G.pos).setY(G.pos.y + .4), 16, '#ffd24a', .7); fx.burst(G.pos, 60, ['#ffd24a', '#6fd0ff', '#ff8af0'], 16, .7, .8, 9); fx.zap(.5); G.kick(.8); } else if (r.hit > 16) { sound.thud(); fx.burst(G.pos, 24, ['#ffd24a', '#ffffff'], 9, .45, .5, 8); G.kick(.35); }
   if (G.pos.y < -120) { G.vel.y += 90 * dt; } if (G.pos.y > 330) G.vel.y -= 40 * dt; const far = Math.hypot(G.pos.x, G.pos.z); if (far > 620) { G.vel.x -= G.pos.x / far * 90 * dt; G.vel.z -= G.pos.z / far * 90 * dt; if (!G.edge) { G.edge = 1; hud.say('clarus', 'Nothing but deep space out here. Let’s turn around.'); } } else if (far < 500) G.edge = 0;
@@ -117,13 +129,13 @@ function fly(dt) {
   if (!hud.busy && mis.mode !== 'wait') FACTS.forEach(([n, q, rad, fact], i) => { if (hud.busy || save.found.includes(i)) return; const I = q(W); if (Math.hypot(G.pos.x - I.x, G.pos.z - I.z) < rad && Math.abs(G.pos.y - I.y) < 70) { save.found.push(i); store(); hud.toast('Found: ' + n); hud.say('clarus', fact); } });
   G.landT = Math.max(0, (G.landT || 0) - dt); if (G.landT > 0 && !boosting) G.vel.multiplyScalar(Math.exp(-6 * dt));
   if (boosting && !G.rollB && Math.abs(input.mx) > .6) G.roll = -Math.sign(input.mx) * TAU; G.rollB = boosting; G.roll = Math.abs(G.roll || 0) < .02 ? 0 : damp(G.roll, 0, 5, dt);
-  pose(dt, sp, grounded, st, up); f.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)); bl.update(dt, !!input.blast, f, suit, !vis);
+  G.flat = damp(G.flat || 0, (go || guide || boosting) && !grounded && my > 0 ? 1 : 0, go ? 7 : 3.5, dt); pose(dt, sp, grounded, st, up); f.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)); bl.update(dt, !!input.blast, f, suit, !vis);
 }
 function pose(dt, sp, grounded, st, up) {
-  const hs = Math.hypot(G.vel.x, G.vel.z), k = smooth(9, 30, sp); G.cheerT = (G.cheerT || 0) - dt;
-  const vy = sp > 4 && hs > 2 ? Math.atan2(G.vel.x, G.vel.z) : cam.yaw; let turn = angDiff(bodyYaw, G.cheerT > 0 && sp < 8 ? cam.yaw + PI : vy); bodyYaw += turn * (1 - Math.exp(-(G.dash > 0 ? 20 : 7) * dt));
-  const yr = angDiff(lastYaw, bodyYaw) / Math.max(dt, .001); lastYaw = bodyYaw; bank = damp(bank, clamp(-yr * .5, -1.05, 1.05) * k, 5, dt);
-  const el = Math.atan2(G.vel.y, Math.max(hs, .01)); bodyPitch = damp(bodyPitch, grounded ? 0 : lerp(clamp(hs * .02, 0, .3), PI / 2 - el * .95, k) * 1, G.dash > 0 ? 18 : 6, dt);
+  const hs = Math.hypot(G.vel.x, G.vel.z), k = grounded ? 0 : Math.max(smooth(9, 30, sp), G.flat); G.cheerT = (G.cheerT || 0) - dt;
+  const vy = sp > 4 && hs > 2 ? Math.atan2(G.vel.x, G.vel.z) : cam.yaw; let turn = angDiff(bodyYaw, G.cheerT > 0 && sp < 8 ? cam.yaw + PI : vy); bodyYaw += turn * (1 - Math.exp(-(G.dash > 0 ? 20 : 11) * dt));
+  const yr = angDiff(lastYaw, bodyYaw) / Math.max(dt, .001); lastYaw = bodyYaw; bank = damp(bank, clamp(-yr * .5 + input.mx * .35, -1.05, 1.05) * k, 5, dt);
+  const el = Math.atan2(G.vel.y, Math.max(hs, .01)); bodyPitch = damp(bodyPitch, grounded ? 0 : lerp(clamp(hs * .02, 0, .3), PI / 2 - el * .95, k) * 1, G.dash > 0 ? 18 : 8, dt);
   suit.run = grounded ? clamp(hs / 11) : 0; suit.pose = G.cheerT > 0 && sp < 30 ? 'cheer' : G.dash > 0 ? 'smash' : grounded ? (G.landT > .12 ? 'land' : 'hero') : sp > 48 ? 'boost' : k > .35 ? 'fly' : 'hover';
   suit.thrust = grounded ? 0 : G.dash > 0 ? 1.2 : boosting ? 1 : .22 + k * .35 + Math.max(0, up) * .3; const R = suit.root; R.position.copy(G.pos); R.position.y += 1.36 + (grounded ? Math.abs(Math.sin(suit.runPhase)) * .1 * suit.run : Math.sin(G.t * 1.8) * .12 * (1 - k)); if (G.landT > .12 && grounded) R.position.y -= .42 * Math.min(1, G.landT * 4); R.rotation.set(bodyPitch, bodyYaw, bank + (bodyPitch < .5 ? G.roll || 0 : 0)); if (bodyPitch >= .5 && G.roll) R.rotateY(-G.roll); suit.update(dt, 0);
   engine(suit.thrust, sp); audio.energy = damp(audio.energy, clamp((boosting ? .75 : .1) + (G.breakables.length || G.bosses?.length || input.blast ? .5 : 0) + sp / 160), .8, dt);

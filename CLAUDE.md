@@ -117,6 +117,8 @@ Robert Goodson's personal site. Read `README.md` for how content, the build and 
 - No white flashes (Robert reported them on the first version). Never resize the canvas after drawing a frame, never fill the screen with an additive glow (fade it near the camera), and keep the flash guard in the film pass.
 - Phone controls are two floating sticks, Fly on the left and Steer on the right, laid out like an Xbox controller, with Blast, Boost, Smash and Guide around the right one (Robert's choice). Test in portrait and landscape.
 - C.L.A.R.U.S. is a warm, composed British woman with dry wit, from Clarus's own brief. Her lines are recorded MP3s; a changed line needs a new recording or it falls back to the device's voice. Do not say the voice is ChatGPT's Vale or matches it.
+- The left stick is a throttle (Robert's choice, 30 December 2026): any push flies him forward, laid out flat, after a short running start; straight back brakes; letting go hovers. The right stick does the aiming, so keep it precise.
+- Full screen buttons are on the title screen and in the top bar. iPhones do not allow it for web pages, so there the button shows Add to Home Screen steps, and `manifest.webmanifest` opens it full screen from the icon.
 - `window.SS` exposes the game for tests; `#low` in the address uses the lightest graphics.
 
 ## River's Santa Tracker (unlisted)
