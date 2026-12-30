@@ -1,0 +1,32 @@
+// Keyboard, mouse, touch and Xbox controller, folded into one small state object.
+export const input = { mx: 0, my: 0, lx: 0, ly: 0, up: 0, down: 0, boost: 0, blast: 0, guide: 0, smash: 0, view: 0, pause: 0, pad: false, touch: matchMedia('(pointer:coarse)').matches, menu: null };
+const K = new Set(), T = { mx: 0, my: 0, rx: 0, ry: 0, boost: 0, blast: 0, guide: 0 }; let dx = 0, dy = 0, prev = [], navT = 0;
+const MAP = { smash: ['KeyF', 'Enter', 'KeyJ'], view: ['KeyV'], pause: ['Escape', 'KeyP'] };
+export function initInput(canvas, onMode) {
+  addEventListener('keydown', e => { if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter') && input.menu) return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && !input.menu) e.preventDefault(); if (!e.repeat) for (const k in MAP) if (MAP[k].includes(e.code)) input[k] = 1; K.add(e.code); mode(false, false); });
+  addEventListener('keyup', e => K.delete(e.code)); addEventListener('blur', () => { K.clear(); Object.keys(T).forEach(k => T[k] = 0); });
+  const mode = (touch, pad) => { if (input.touch !== touch || input.pad !== pad) { input.touch = touch; input.pad = pad; onMode(); } }; input.setMode = mode;
+  let mouse = null; canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { mouse = [e.clientX, e.clientY, 0]; canvas.setPointerCapture(e.pointerId); if (e.button === 2) input.smash = 1; else T.blast = 1; mode(false, false); return; } mode(true, false); touchDown(e); });
+  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { if (mouse) { dx += e.clientX - mouse[0]; dy += e.clientY - mouse[1]; mouse[2] += Math.abs(e.clientX - mouse[0]) + Math.abs(e.clientY - mouse[1]); mouse[0] = e.clientX; mouse[1] = e.clientY; } return; } touchMove(e); });
+  const end = e => { if (e.pointerType === 'mouse') { T.blast = 0; mouse = null; return; } touchUp(e); }; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('contextmenu', e => e.preventDefault());
+  // touch: two floating sticks, like a controller. Left half flies, right half steers.
+  const mk = (el, ax, ay, sgn) => { const nub = el.firstElementChild; let P = null; return { down(e) { if (P) return; P = { id: e.pointerId, x: e.clientX, y: e.clientY }; el.style.left = e.clientX + 'px'; el.style.top = e.clientY + 'px'; el.style.right = 'auto'; el.classList.add('on'); },
+    move(e) { if (P?.id !== e.pointerId) return; let x = (e.clientX - P.x) / 52, y = (e.clientY - P.y) / 52; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } T[ax] = x; T[ay] = y * sgn; nub.style.transform = `translate(${x * 40}px,${y * 40}px)`; }, up(e) { if (P?.id !== e.pointerId) return; P = null; T[ax] = T[ay] = 0; nub.style.transform = el.style.left = el.style.top = el.style.right = ''; el.classList.remove('on'); } }; };
+  const L = mk(document.getElementById('stick'), 'mx', 'my', -1), R = mk(document.getElementById('stick2'), 'rx', 'ry', 1);
+  const touchDown = e => { try { canvas.setPointerCapture(e.pointerId); } catch { } (e.clientX < innerWidth * .5 ? L : R).down(e); }, touchMove = e => { L.move(e); R.move(e); }, touchUp = e => { L.up(e); R.up(e); };
+  for (const b of document.querySelectorAll('[data-hold],[data-tap]')) { const h = b.dataset.hold, t = b.dataset.tap; let q = null; b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('dn'); q = [e.clientX, e.clientY]; try { b.setPointerCapture(e.pointerId); } catch { } if (h) T[h] = 1; else input[t] = 1; if (e.pointerType !== 'mouse') mode(true, false); }); b.addEventListener('pointermove', e => { if (q && h && e.pointerType !== 'mouse') { dx += (e.clientX - q[0]) * 1.6; dy += (e.clientY - q[1]) * 1.6; q = [e.clientX, e.clientY]; } }); // sliding a held button steers too
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => { b.classList.remove('dn'); q = null; if (h) T[h] = 0; }); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('keydown', e => { if (t && (e.code === 'Enter' || e.code === 'Space')) input[t] = 1; }); }
+}
+const dz = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84;
+export function poll(dt) {
+  const k = c => K.has(c) ? 1 : 0; let p = null; try { p = [...(navigator.getGamepads?.() || [])].find(g => g && g.connected && g.buttons.length > 9); } catch { }
+  input.mx = T.mx + k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'); input.my = T.my + k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown'); input.up = +k('Space'); input.down = k('KeyC') || k('ControlLeft'); input.boost = T.boost || k('ShiftLeft') || k('ShiftRight'); input.guide = T.guide || k('KeyE'); input.blast = T.blast || k('KeyG'); input.lx = dx * .0042; input.ly = dy * .0036; dx = dy = 0;
+  const cv = v => v * (.35 + .65 * Math.abs(v)); let rx = Math.abs(T.rx) < .1 ? 0 : cv(T.rx), ry = Math.abs(T.ry) < .1 ? 0 : cv(T.ry);
+  if (p) { const B = i => p.buttons[i] ? (p.buttons[i].value || +p.buttons[i].pressed) : 0, hit = i => B(i) > .5 && !(prev[i] > .5); if (p.buttons.some(b => b.pressed) || Math.hypot(dz(p.axes[0]), dz(p.axes[1])) > .3) input.setMode(false, true);
+    input.mx += dz(p.axes[0]); input.my -= dz(p.axes[1]); rx += dz(p.axes[2]); ry += dz(p.axes[3]); input.up ||= B(0) > .5; input.down ||= B(1) > .5; input.blast ||= B(6) > .3 || B(5) > .5; input.boost ||= B(7) > .3; input.guide ||= B(3) > .5; if (hit(2)) input.smash = 1; if (hit(4) || hit(11)) input.view = 1; if (hit(9)) input.pause = 1;
+    if (input.menu) { const bs = [...input.menu.querySelectorAll('button:not([hidden])')].filter(b => b.offsetParent); navT -= dt; const d = dz(p.axes[0]) + dz(p.axes[1]) + B(15) + B(13) - B(14) - B(12); if (Math.abs(d) > .5 && navT <= 0 && bs.length) { const i = bs.indexOf(document.activeElement); bs[(i + (d > 0 ? 1 : -1) + bs.length) % bs.length].focus(); navT = .24; } if (Math.abs(d) < .2) navT = 0; if (hit(0)) (bs.includes(document.activeElement) ? document.activeElement : input.menu.querySelector('.go') || bs[0])?.click(); }
+    prev = p.buttons.map((b, i) => B(i)); }
+  input.lx += rx * dt * 2.6; input.ly += ry * dt * 1.8; input.lift = Math.hypot(input.mx, input.my) < .15 && Math.abs(ry) > .25 ? -ry : 0;   // hovering: the right stick rises and sinks
+  const l = Math.hypot(input.mx, input.my); if (l > 1) { input.mx /= l; input.my /= l; }
+}
+export const take = k => { const v = input[k]; input[k] = 0; return v; };

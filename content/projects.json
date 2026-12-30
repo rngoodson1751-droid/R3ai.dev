@@ -175,6 +175,23 @@
   {
     "section": "home",
     "kind": "Game",
+    "title": "Speed Shocker",
+    "summary": "Fly the superhero armor River designed with Clarus through a world of floating islands. Nine missions, hand blasters, a stone giant to help and a Gloom King to crack open, with an AI voice in the helmet. Works on a phone, an Xbox controller or a keyboard, and nobody can lose.",
+    "links": [
+      {
+        "label": "Play",
+        "href": "/games/speed-shocker/"
+      },
+      {
+        "label": "Read about it",
+        "href": "/blog/speed-shocker/"
+      }
+    ],
+    "image": "/shots/speed-shocker.jpg"
+  },
+  {
+    "section": "home",
+    "kind": "Game",
     "title": "River's Galactic Playground",
     "summary": "A 3D space adventure for up to three players on one screen. Twelve worlds and 36 stars, with dinosaurs, penguins, a canyon race, a superhero science HQ, a unicorn delivering rainbows, Flash the monster truck and a grumpy robot king to tickle. Nobody can lose.",
     "links": [

@@ -57,6 +57,14 @@ This game is split into small files instead of one big page, all under `static/g
 
 To open a chapter directly while working on it, add `?c=4` to the address (0 to 10). Adding `&auto=1` skips through the dialogue.
 
+### Speed Shocker
+
+River's armor game (30 December 2026), in `static/games/speed-shocker/`. Plain ES modules with three.js r160 from jsdelivr, no build step.
+
+- `js/main.js` is boot, flight, camera, HUD and the loop. `js/suit.js` builds the armor (Mark 1 and Mark 2, one per design sheet). `js/world.js` places the islands, `js/terrain.js` and `js/props.js` build them, `js/sky.js` paints the sky.
+- `js/missions.js` is the story and missions 1 to 8. `js/blast.js` is the blasters, Mega Shock, Gloomies and mission 9.
+- `voice/` holds every spoken line as an MP3 named by a hash of its text. After changing any spoken line, run `python3 tools/speed-shocker/voicegen.py static/games/speed-shocker <model folder>`. It needs `pip install kokoro-onnx soundfile`, ffmpeg, and from the kokoro-onnx GitHub release `model-files-v1.0` the files `kokoro-v1.0.fp16.onnx` saved as `k.onnx` and `voices-v1.0.bin` saved as `v.bin`. Kokoro is Apache 2.0.
+
 ## Other pages
 
 - `/chefs-choice/` is Chef's Choice, a dinner picker with 100 recipes. The recipes live in `tools/chefs-choice/meals-1.mjs` to `meals-4.mjs`. After changing them, run `node tools/chefs-choice/build.mjs`, which rewrites `static/chefs-choice/index.html`, then `node build.mjs`.

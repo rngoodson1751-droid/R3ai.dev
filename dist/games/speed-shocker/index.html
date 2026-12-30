@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Speed Shocker</title>
+<meta name="description" content="Fly River's Speed Shocker armor through a world of floating islands. Nine missions, hand blasters, and C.L.A.R.U.S. in your helmet.">
+<meta property="og:title" content="Speed Shocker">
+<meta property="og:image" content="https://r3ai.dev/shots/speed-shocker.jpg">
+<link rel="icon" href="/favicon.svg">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/Pass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/CopyShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/LuminosityHighPassShader.js">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,800;1,900&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f4f8ff;--line:#8fd6ff;--panel:rgba(9,16,46,.72);--gold:#ffc83a;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#160d45;color:var(--ink);font:600 17px/1.35 "Exo 2",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+.cut{--k:14px;clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Speed Shocker game view"></canvas>
+
+<style>
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle at 78% 60%,#f0896f,#8a3f94 38%,#241460 72%);z-index:20;transition:opacity .8s;text-align:center;padding:20px}
+#load.off{opacity:0;pointer-events:none}
+.logo{margin:0;font:italic 900 clamp(46px,11.5vmin,118px)/.84 "Exo 2",sans-serif;letter-spacing:-.02em;display:inline-block;text-align:left;filter:drop-shadow(0 .045em 0 #1a1033) drop-shadow(0 .09em .1em rgba(8,4,40,.65))}
+.logo b{display:block;font-weight:900;padding-right:.12em;-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo b:first-child{background-image:linear-gradient(#fff 22%,#b9c7da 52%,#6f7f9c 56%,#e9f1fb 84%)}
+.logo b:last-child{background-image:linear-gradient(#fff3a8 16%,#ffcb2e 48%,#ef7a12 56%,#ffc12e 86%);margin-left:.42em}
+#bar{width:min(320px,70vw);height:12px;background:rgba(10,6,50,.5);transform:skewX(-20deg)}#bar i{display:block;height:100%;width:4%;background:linear-gradient(90deg,#d0101a,#0b3fe0,#12b13a,#ffc400);transition:width .3s}
+</style>
+<div id="load"><div class="logo" aria-hidden="true"><b>Speed</b><b>Shocker</b></div><div id="bar"><i></i></div><div id="msg">Powering up the suit</div></div>
+
+<style>
+#title{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:calc(22px + var(--t)) calc(5vw + var(--r)) calc(24px + var(--b)) calc(5vw + var(--l));pointer-events:none;background:linear-gradient(90deg,rgba(14,8,58,.62),rgba(14,8,58,0) 52%)}
+#title>*{pointer-events:auto}
+#title p{margin:16px 0 0;max-width:23em;font-size:clamp(16px,2.6vmin,20px);text-shadow:0 1px 8px #120a40}
+.suits{display:flex;gap:12px;margin-bottom:16px}
+.suits button{padding:12px 20px 11px;background:var(--panel);text-align:left;line-height:1.15;min-height:64px;box-shadow:inset 0 0 0 2px rgba(143,214,255,.35)}
+.suits button small{display:block;font-size:14px;font-weight:600;opacity:.85;margin-top:3px}
+.suits button b{font:italic 800 20px/1 "Exo 2",system-ui,sans-serif}
+.suits button[aria-pressed=true]{background:#f4f8ff;color:#101a4a;box-shadow:none}
+.go{background:linear-gradient(#ffe06a,#ff9a1a);color:#2a1200;font:italic 900 clamp(24px,4.6vmin,34px)/1 "Exo 2",system-ui,sans-serif;padding:18px 46px 19px}
+.go:active{filter:brightness(1.15)}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ghost{background:var(--panel);padding:13px 20px;min-height:48px;box-shadow:inset 0 0 0 2px rgba(143,214,255,.3)}
+#credit{font-size:14px;opacity:.9;margin-top:14px;text-shadow:0 1px 6px #120a40}
+@media(orientation:portrait){#title{background:linear-gradient(rgba(14,8,58,.6),rgba(14,8,58,0) 34%,rgba(14,8,58,0) 58%,rgba(14,8,58,.66))}}
+@media(max-height:460px){.suits button{min-height:52px;padding:8px 16px}#title p{margin-top:8px;max-width:19em}.logo{font-size:62px}.go{padding:13px 38px}.suits{margin-bottom:10px}#credit{margin-top:8px}}
+</style>
+<section id="title" hidden>
+  <div><h1 class="logo" aria-label="Speed Shocker"><b>Speed</b><b>Shocker</b></h1><p>The floating isles need a hero, River. Suit up.</p></div>
+  <div>
+    <div class="suits" role="group" aria-label="Choose your suit"><button class="cut" data-mk="1" aria-pressed="true"><b>Mark 1</b><small>Rocket canisters</small></button><button class="cut" data-mk="2" aria-pressed="false"><b>Mark 2</b><small>Twin jet pods</small></button></div>
+    <div class="row"><button class="go cut" id="play">Fly</button><button class="ghost cut" id="fresh" hidden>Start over</button></div>
+    <div id="credit">Suits designed by River and Clarus</div>
+  </div>
+</section>
+
+<style>
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .5s}#hud.on{opacity:1}
+#goal{position:absolute;left:calc(16px + var(--l));top:calc(14px + var(--t));background:var(--panel);padding:10px 20px 11px 16px;max-width:min(340px,56vw)}
+#goal b{display:block;font:italic 800 19px/1.15 "Exo 2",system-ui,sans-serif}#pips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}#pips:empty{display:none}#pips i{width:15px;height:15px;background:rgba(143,214,255,.25);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}#pips i.on{background:var(--gold)}#pips span{font-size:16px;color:var(--gold)}
+#pow{position:absolute;left:50%;top:calc(18px + var(--t));transform:translateX(-50%) skewX(-18deg);width:min(250px,26vw);height:24px;background:var(--panel);overflow:hidden}#pow i{position:absolute;inset:3px auto 3px 3px;max-width:calc(100% - 6px);width:0;background:linear-gradient(90deg,#0b3fe0,#12b13a,#ffc400)}#pow span{position:absolute;inset:0;display:grid;place-items:center;font:italic 800 13px/1 "Exo 2",system-ui,sans-serif;transform:skewX(18deg);text-shadow:0 1px 3px #120a40}body.mega #pow{box-shadow:0 0 0 2px var(--gold)}
+#top{position:absolute;right:calc(14px + var(--r));top:calc(14px + var(--t));display:flex;gap:8px;pointer-events:auto}
+#top button{width:48px;height:48px;background:var(--panel);display:grid;place-items:center;--k:10px}#top svg{width:24px;height:24px}
+#com{position:absolute;left:50%;bottom:calc(22px + var(--b));transform:translate(-50%,16px);display:flex;gap:14px;align-items:center;background:var(--panel);padding:10px 24px 10px 12px;width:max-content;max-width:min(620px,calc(100vw - 32px));opacity:0;transition:opacity .25s,transform .25s;--k:18px}
+#com.on{opacity:1;transform:translate(-50%,0)}#com canvas{width:62px;height:62px;flex:none}#com b{display:block;font:italic 800 15px/1.2 "Exo 2",system-ui,sans-serif;color:var(--line)}#com.npc b{color:var(--gold)}#com span{display:block;font-size:18px;line-height:1.3}
+body.touch #com{bottom:auto;top:calc(76px + var(--t))}body.touch #goal b{font-size:16px}@media(orientation:landscape){body.touch #goal{max-width:min(290px,34vw)}}body.touch #com{max-width:min(480px,calc(100vw - 24px))}@media(orientation:portrait){body.touch #com{top:calc(88px + var(--t))}#goal{max-width:calc(100vw - 142px)}#pips i{width:12px;height:12px}}body.paused #hud{opacity:0}body.touch #com canvas{width:46px;height:46px}body.touch #com span{font-size:16px}
+#mark{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}#mark div{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;text-align:center;white-space:nowrap;font:italic 800 16px/1.1 "Exo 2",system-ui,sans-serif;text-shadow:0 1px 5px #120a40,0 0 2px #120a40}#mark svg{width:42px;height:42px;overflow:visible;filter:drop-shadow(0 1px 4px rgba(18,10,64,.8))}
+#toast{position:absolute;left:50%;top:26%;transform:translate(-50%,0) skewX(-8deg);font:italic 900 clamp(24px,5vmin,40px)/1 "Exo 2",system-ui,sans-serif;color:#ffe27a;text-shadow:0 3px 0 #3a1650,0 4px 18px rgba(20,8,60,.7);opacity:0;transition:opacity .3s;text-align:center;width:90vw}#toast.on{opacity:1}
+#ban{position:absolute;left:0;right:0;top:32%;text-align:center;font:italic 900 clamp(36px,9vmin,84px)/.95 "Exo 2",system-ui,sans-serif;opacity:0;transform:scale(1.25);transition:opacity .35s,transform .35s cubic-bezier(.2,1.4,.4,1);text-shadow:0 4px 0 #2a1150,0 8px 30px rgba(20,8,60,.8);padding:0 16px}#ban.on{opacity:1;transform:none}#ban small{display:block;font:italic 800 clamp(17px,3vmin,24px)/1.3 "Exo 2",system-ui,sans-serif;color:var(--gold);text-shadow:0 1px 8px #120a40}
+#spd{position:absolute;right:calc(18px + var(--r));bottom:calc(20px + var(--b));text-align:right;font:italic 900 40px/1 "Exo 2",system-ui,sans-serif;text-shadow:0 2px 10px #120a40}#spd small{font-size:15px;font-weight:800;margin-left:5px}body.touch #spd{display:none}
+#keys{position:absolute;left:calc(18px + var(--l));bottom:calc(118px + var(--b));display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:15px;text-shadow:0 1px 6px #120a40;align-items:center;transition:opacity 1s}#keys kbd{font:800 14px/1 "Exo 2",system-ui,sans-serif;background:var(--panel);padding:6px 9px;text-align:center;min-width:38px}body.touch #keys{display:none}#keys.off{opacity:0}@media(max-height:480px){#keys{display:none}}
+#visor{position:absolute;inset:0;opacity:0;transition:opacity .3s}#visor.on{opacity:1}#visor svg{width:100%;height:100%}
+/* touch pad */
+#pad{display:none}body.touch #pad{display:block}
+#stick,#stick2{position:absolute;left:calc(92px + var(--l));top:calc(100% - 96px - var(--b));width:128px;height:128px;margin:-64px;border-radius:50%;background:radial-gradient(rgba(143,214,255,.08) 55%,rgba(143,214,255,.34));opacity:.8}#stick2{left:auto;right:calc(92px + var(--r));margin:-64px}#stick.on,#stick2.on{opacity:1}
+#stick>*,#stick2>*{position:absolute;inset:32px;border-radius:50%;background:rgba(244,248,255,.88);box-shadow:0 2px 14px rgba(20,10,70,.5);display:grid;place-items:center;font:italic 800 15px/1 "Exo 2",system-ui,sans-serif;color:#1b1450}
+.pb{position:absolute;pointer-events:auto;border-radius:50%;display:grid;place-items:center;width:74px;height:74px;font:italic 900 16px/1 "Exo 2",system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(20,8,60,.6);box-shadow:inset 0 0 0 3px rgba(255,255,255,.5),0 4px 16px rgba(20,8,60,.4)}.pb.dn{filter:brightness(1.3);transform:scale(.94)}
+#bBl{right:calc(178px + var(--r));bottom:calc(18px + var(--b));background:rgba(150,40,200,.88)}#bBo{right:calc(176px + var(--r));bottom:calc(104px + var(--b));background:rgba(11,63,224,.85)}#bSm{right:calc(98px + var(--r));bottom:calc(172px + var(--b));background:rgba(208,16,26,.85)}#bGu{width:66px;height:66px;right:calc(16px + var(--r));bottom:calc(176px + var(--b));background:rgba(230,150,0,.88)}
+body.mega #bBl{background:linear-gradient(#ffe06a,#ff9a1a);color:#2a1200;text-shadow:none}
+@media(orientation:portrait) and (max-width:560px){#bBl{right:calc(12px + var(--r));bottom:calc(180px + var(--b))}#bBo{right:calc(94px + var(--r));bottom:calc(180px + var(--b))}#bSm{right:calc(12px + var(--r));bottom:calc(262px + var(--b))}#bGu{right:calc(98px + var(--r));bottom:calc(266px + var(--b))}#pow{left:calc(16px + var(--l));transform:skewX(-18deg);width:calc(100vw - 32px);top:calc(102px + var(--t));height:18px}body.touch #com{top:calc(128px + var(--t))}}
+</style>
+<div id="hud" aria-live="off">
+  <div id="visor"><svg viewBox="0 0 160 90" preserveAspectRatio="none" fill="none" stroke="#8fd6ff" stroke-opacity=".55"><path d="M4 26V10L12 4H50M110 4H148L156 10V26M156 64V80L148 86H110M50 86H12L4 80V64" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>
+  <div id="goal" class="cut"><b></b><div id="pips"></div></div><div id="pow" role="img" aria-label="Mega Shock power"><i></i><span>Mega Shock</span></div>
+  <div id="mark"><div><svg viewBox="-21 -21 42 42"><g id="arw"><path d="M0-19L9-9 0-13-9-9Z" fill="#ffc83a"/></g><path d="M0-9L9 0 0 9-9 0Z" fill="rgba(255,200,58,.3)" stroke="#ffc83a" stroke-width="2.6"/></svg><span></span></div></div>
+  <div id="ban"><small></small><span></span></div><div id="toast"></div>
+  <div id="spd"><span>0</span><small>km/h</small></div>
+  <div id="keys"></div>
+  <div id="pad"><div id="stick"><div>Fly</div></div><div id="stick2"><div>Steer</div></div><button class="pb" id="bGu" data-hold="guide">Guide</button><button class="pb" id="bSm" data-tap="smash">Smash</button><button class="pb" id="bBo" data-hold="boost">Boost</button><button class="pb" id="bBl" data-hold="blast">Blast</button></div>
+  <div id="com" class="cut" role="status"><canvas width="124" height="124"></canvas><div><b></b><span></span></div></div>
+  <div id="top"><button class="cut" data-tap="view" aria-label="Switch between chase view and helmet view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12c4-7 14-7 18 0-4 7-14 7-18 0Z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="cut" data-tap="pause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+</div>
+
+<style>
+#menu{position:fixed;inset:0;z-index:12;background:rgba(16,9,62,.84);overflow:auto;touch-action:pan-y;padding:calc(20px + var(--t)) calc(20px + var(--r)) calc(24px + var(--b)) calc(20px + var(--l))}#menu>div{max-width:760px;margin:auto}#menu button{touch-action:manipulation}
+#menu h2{font:italic 900 40px/1 "Exo 2",system-ui,sans-serif;margin:6px 0 18px}#menu h3{font:italic 800 20px/1 "Exo 2",system-ui,sans-serif;margin:26px 0 12px}
+#vpk [aria-pressed=true]{background:#f4f8ff;color:#101a4a}#vl{display:flex;gap:14px;align-items:center;margin-top:14px;min-height:44px}#vol{width:min(240px,46vw);height:44px;accent-color:#ffc83a;touch-action:pan-x}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:9px}#list button{background:rgba(143,214,255,.13);padding:12px 16px;text-align:left;min-height:50px}#list button:disabled{opacity:.42;cursor:default}#list button.done{background:rgba(255,200,58,.24)}#list small{display:block;font-size:14px;opacity:.85}
+</style>
+<section id="menu" hidden aria-label="Paused"><div>
+  <h2>Paused</h2>
+  <div class="row"><button class="go cut" id="resume">Keep flying</button><button class="ghost cut" id="swap">Change suit</button></div>
+  <h3>Missions</h3><div id="list"></div>
+  <h3>Sound</h3><div class="row"><button class="ghost cut" id="snd"></button><button class="ghost cut" id="vce"></button></div>
+  <h3>C.L.A.R.U.S. voice</h3><div class="row" id="vpk"></div><label id="vl">Voice volume <input type="range" id="vol" min="0" max="1.4" step=".1"></label>
+  <h3>Places found</h3><div id="found" style="font-size:16px"></div>
+</div></section>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>addEventListener('error',e=>{const m=document.getElementById('msg');if(m&&!document.getElementById('load').classList.contains('off'))m.textContent='The suit could not start. Please reload the page.'},true)</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
