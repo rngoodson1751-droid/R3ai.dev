@@ -36,6 +36,8 @@ export const sound = {
   ready() { if (!A) return; const t = A.currentTime; [0, 7, 12, 19].forEach((s, i) => tone(mtof(64 + s), t + i * .07, .5, 'triangle', .15, sfx)); },
   mega() { if (!A) return; const t = A.currentTime; tone(70, t, 2.5, 'sawtooth', .3, sfx, 55, .3); tone(220, t, 2.4, 'sawtooth', .1, sfx, 440, .4); hiss(t, 2.5, 900, 3400, .4); },
   land() { if (!A) return; const t = A.currentTime; tone(95, t, .7, 'sine', .8, sfx, 30, .4); hiss(t, .5, 900, 100, .5, 'lowpass'); },
+  horn() { if (!A) return; const t = A.currentTime; for (const [f, d, g] of [[87, 0, .4], [130.8, .1, .26], [174.6, .2, .2], [87, 2.2, .4], [130.8, 2.3, .28], [196, 2.4, .22]]) tone(f, t + d, 2.1, 'sawtooth', g * .5, sfx, f * 1.01, 1.2); },
+  jump() { if (!A) return; const t = A.currentTime; tone(70, t, 1.8, 'sine', .4, sfx, 420, .8); tone(1400, t + .3, 1.4, 'sine', .08, sfx, 220, .8); hiss(t, 1.6, 300, 3800, .22); },
   scan() { if (!A) return; const t = A.currentTime; tone(420, t, 1.3, 'sine', .16, sfx, 1900, .7); tone(840, t + .12, 1.1, 'sine', .08, sfx, 3200, .7); },
   seekers() { if (!A) return; const t = A.currentTime; for (let i = 0; i < 8; i++) { tone(700 + i * 60, t + i * .07, .3, 'sawtooth', .05, sfx, 1900, .3); hiss(t + i * .07, .2, 1200, 4200, .08); } },
   shieldUp() { if (!A) return; const t = A.currentTime; tone(180, t, .7, 'triangle', .28, sfx, 520, .5); tone(360, t + .05, .8, 'sine', .14, sfx, 1040, .6); },

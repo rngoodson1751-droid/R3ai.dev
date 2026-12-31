@@ -22,6 +22,12 @@ You fly. You can also smash things, which is what the suit is for. There are nin
 
 Nobody can lose. If you get stuck, hold Guide and the suit flies you there. If you're playing on a computer or a TV, your phone can be the controller: choose Phone controller and scan the square. There is some real science tucked in as well, such as the three quarks that make a proton and why bubbles have colors.
 
+## Update, December 31: two heroes, more universes
+
+Speed Shocker is now a game for two. Choose Play together, scan the square with the other device, and both heroes fly in the same sky, each on their own screen. There are five new missions too. Some are in a New York from another universe, where airships really do dock on top of a skyscraper. The others are in Asgard, taken from the old Norse stories, with a rainbow bridge to relight and a frost giant who has been cold and cross for a thousand years.
+
+![Hrym the frost giant, made of blue ice, standing in front of the golden hall in Asgard with Speed Shocker hovering beside him](/posts/speed-shocker-asgard.jpg)
+
 ## Then the notes started
 
 The first version looked great and had a problem: the screen kept flashing white. Claude played the old and new versions along the same route and measured every frame. The picture was going blank for a split second each time the game lowered its own resolution to keep up. That is fixed.

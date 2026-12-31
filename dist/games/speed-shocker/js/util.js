@@ -61,7 +61,7 @@ vFogDepth = -mvPosition.z; vFogDir = transpose(mat3(viewMatrix)) * mvPosition.xy
 #endif`;
 CH.fog_pars_fragment = `#ifdef USE_FOG
 uniform vec3 fogColor; uniform float fogDensity; varying float vFogDepth; varying vec3 vFogDir;
-vec3 skyFog(vec3 d){ float e = smoothstep(-.75,.85,d.x); vec3 lo = mix(vec3(.10,.07,.36),vec3(.62,.24,.36),e); vec3 hi = mix(vec3(.05,.03,.24),vec3(.26,.14,.50),e); return mix(lo,hi,smoothstep(-.05,.5,d.y)); }
+vec3 skyFog(vec3 d){ if(fogColor.r+fogColor.g+fogColor.b>0.) return fogColor*mix(1.,.72,smoothstep(0.,.45,d.y)); float e = smoothstep(-.75,.85,d.x); vec3 lo = mix(vec3(.10,.07,.36),vec3(.62,.24,.36),e); vec3 hi = mix(vec3(.05,.03,.24),vec3(.26,.14,.50),e); return mix(lo,hi,smoothstep(-.05,.5,d.y)); }
 #endif`;
 CH.fog_fragment = `#ifdef USE_FOG
 float fogFactor = 1.0 - exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);

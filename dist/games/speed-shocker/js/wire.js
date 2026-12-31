@@ -1,4 +1,4 @@
-// The wire between the game and a phone. Both open a WebSocket to r3ai.dev to find each other, then try a direct
+// The wire between two devices: the game and a phone controller, or two heroes playing together. Both open a WebSocket to r3ai.dev to find each other, then try a direct
 // WebRTC link over the home Wi-Fi, which is quicker. If that cannot be made, the WebSocket carries the sticks instead.
 export const CODE = /^[A-HJ-NP-Z2-9]{5}$/;
 export const newCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(5)); return [...r].map(x => A[x % 32]).join(''); };
@@ -26,7 +26,7 @@ export function wire(role, code, on) {
     if (shut) return; const s = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/pad?room=${code}&role=${role}`);
     s.onopen = () => { tries = 0; state(); };
     s.onmessage = e => { if (typeof e.data !== 'string') return; if (e.data[0] !== '{') return on.data(e.data, false); let m; try { m = JSON.parse(e.data); } catch { return; }
-      if (m.k === 'peer') { peer = m.on; if (!peer) dropRtc(); else if (role === 'pad') offer().catch(() => { }); state(); } else if (['offer', 'answer', 'ice'].includes(m.k)) signal(m); };
+      if (m.k === 'peer') { peer = m.on; if (!peer) dropRtc(); else if (role === 'pad' || role === 'guest') offer().catch(() => { }); state(); } else if (['offer', 'answer', 'ice'].includes(m.k)) signal(m); };
     s.onclose = e => { if (ws !== s) return; peer = false; dropRtc(); state(); if (e.code === 4001) { shut = true; on.replaced?.(); return; } if (!shut) timer = setTimeout(open, Math.min(8000, 500 * 1.7 ** tries++)); };
   }
   open(); const wake = () => { if (!document.hidden && !shut && (!ws || ws.readyState > 1)) { clearTimeout(timer); tries = 0; open(); } }; document.addEventListener('visibilitychange', wake); addEventListener('online', wake);

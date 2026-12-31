@@ -14,14 +14,14 @@ export function makeComposer(renderer, scene, camera, Q) {
   c.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1 / 900, 1 / 500) } }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }',
     fragmentShader: 'varying vec2 u; uniform sampler2D tDiffuse; uniform vec2 px; vec3 g(vec2 p){ vec3 c=texture2D(tDiffuse,p).rgb; if(!(c.r>=0.&&c.r<1000.&&c.g>=0.&&c.g<1000.&&c.b>=0.&&c.b<1000.)) c=vec3(0.); return min(c,vec3(6.)); } void main(){ vec3 c=g(u),a=g(u+vec2(px.x,0.)),b=g(u-vec2(px.x,0.)),d=g(u+vec2(0.,px.y)),e=g(u-vec2(0.,px.y)); vec3 m=max(max(a,b),max(d,e)); gl_FragColor=vec4(min(c,m*1.6+.35),1.); }' }));
   if (Q.bloom) { const b = new UnrealBloomPass(new THREE.Vector2(s.x * Q.bloom, s.y * Q.bloom), .34, .6, 1.0); const ss = b.setSize.bind(b); b.setSize = (x, y) => ss(x * Q.bloom, y * Q.bloom); c.addPass(b); c.bloom = b; }
-  const f = new ShaderPass({ uniforms: { tDiffuse: { value: null }, blur: { value: 0 }, flash: { value: new THREE.Vector4() }, asp: { value: 1 }, uT: clock, visor: { value: 0 } },
+  const f = new ShaderPass({ uniforms: { tDiffuse: { value: null }, blur: { value: 0 }, flash: { value: new THREE.Vector4() }, asp: { value: 1 }, uT: clock, visor: { value: 0 }, sat: { value: 1.22 } },
     // flash guard: measure the whole picture and hold back any frame that would be blinding
     vertexShader: 'varying vec2 vU; varying float vG; uniform sampler2D tDiffuse; void main(){ vU=uv; float s=0.; for(int i=0;i<10;i++) for(int j=0;j<8;j++) s+=min(2.,dot(texture2D(tDiffuse,vec2(float(i)+.5,float(j)+.5)/vec2(10.,8.)).rgb,vec3(.25,.6,.15))); s/=80.; vG=min(1.,.72/max(s,.001)); gl_Position=vec4(position.xy,0.,1.); }',
-    fragmentShader: `varying vec2 vU; varying float vG; uniform sampler2D tDiffuse; uniform float blur,asp,uT,visor; uniform vec4 flash;
+    fragmentShader: `varying vec2 vU; varying float vG; uniform sampler2D tDiffuse; uniform float blur,asp,uT,visor,sat; uniform vec4 flash;
     vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
     void main(){ vec2 d=vU-.5; float r=length(d*vec2(asp,1.)); vec3 c;
       if(blur>.01){ c=vec3(0.); float w=0.; for(int i=0;i<8;i++){ float k=float(i)/7.; vec2 u=vU-d*k*blur*.13*smoothstep(.12,.75,r); float a=1.-k*.5; vec3 q=texture2D(tDiffuse,u).rgb; if(i==0) q=vec3(texture2D(tDiffuse,u+d*blur*.006).r,q.g,texture2D(tDiffuse,u-d*blur*.006).b); c+=q*a; w+=a; } c/=w; } else c=texture2D(tDiffuse,vU).rgb;
-      c=min(c,vec3(30.))*vG; float l=dot(c,vec3(.25,.6,.15)); c=mix(vec3(l),c,1.22); c=aces(max(c,0.)*.74);
+      c=min(c,vec3(30.))*vG; float l=dot(c,vec3(.25,.6,.15)); c=mix(vec3(l),c,sat); c=aces(max(c,0.)*.74);
       c=pow(c,vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.38); c*=1.-.34*smoothstep(.45,1.15,r);
       if(visor>0.){ float e=smoothstep(.42,.75,max(abs(d.x)*1.02,abs(d.y)*1.1)); c=mix(c,c*vec3(.55,.85,1.15),e*.7*visor); c+=vec3(.0,.03,.05)*visor*(.5+.5*sin(vU.y*900.))*e; }
       c=mix(c,flash.rgb,flash.a); gl_FragColor=vec4(c,1.); }` }); c.addPass(f); c.film = f.uniforms; return c;

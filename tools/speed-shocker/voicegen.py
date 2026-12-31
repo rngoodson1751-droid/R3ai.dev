@@ -19,9 +19,12 @@ for m in re.finditer(r"who: '(\w+)'",src['missions']):
         q=re.search(k+r": \[('.*?')\]",body)
         if q: got+=lit(q[1])
     lines.setdefault(w,[]).extend(got)
+q=open(f'{game}/js/quests.js').read()      # K('...') is C.L.A.R.U.S., D('...') Dee, N('...') Sigrun
+for k,w in(('D','dee'),('N','sigrun')): lines[w]=[t for t in re.findall(r"\b"+k+r"\('((?:[^'\\\n]|\\.)*)'\)",q)]
+src['quests']='\n'.join("'"+t+"'" for t in re.findall(r"\bK\('((?:[^'\\\n]|\\.)*)'\)",q))
 npc={t for w in lines for t in lines[w]}
 spoken=lambda t:' ' in t and re.search(r'[.!?]$',t) and not re.search(r'[<>{}=;/]|=>',t) and t not in npc
-SKIP=re.compile(r'^(Waking up|Hold (Blast|LT|the mouse button to blast)|Tap |Press |Mega Shock|Smiling photon|Shields held|Boulder smashed|Windmill turning|None yet|This browser|Bounced it|Thunder Fists)')
+SKIP=re.compile(r'^(Waking up|Hold (Blast|LT|the mouse button to blast)|Tap |Press |Mega Shock|Smiling photon|Shields held|Boulder smashed|Windmill turning|None yet|This browser|Bounced it|Thunder Fists|Smashed it|Team combo|Your teammate is|Play on your own)')
 for f in src:
     for t in lit(src[f]):
         if spoken(t) and not SKIP.search(t) and t not in lines['clarus']: lines['clarus'].append(t)
@@ -29,7 +32,7 @@ json.dump(lines,open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'li
 if len(sys.argv)>3: print({k:len(v) for k,v in lines.items()}); print('\n'.join(lines['clarus'])); sys.exit()
 k=Kokoro(f'{model}/k.onnx',f'{model}/v.bin'); st=k.get_voice_style
 CL={'emma':('bf_emma',.96),'isabella':('bf_isabella',.96),'blend':(st('bf_emma')*.5+st('bf_isabella')*.5,.96)}
-NPC={'mari':('af_heart',1.02),'prof':('bm_fable',.95),'tim':('af_bella',1.05),'juni':('af_nova',1.02),'coral':('bm_lewis',.98),'prisma':('bf_alice',.95),'mayor':('am_michael',1.0)}
+NPC={'mari':('af_heart',1.02),'prof':('bm_fable',.95),'tim':('af_bella',1.05),'juni':('af_nova',1.02),'coral':('bm_lewis',.98),'prisma':('bf_alice',.95),'mayor':('am_michael',1.0),'dee':('af_sarah',1.04),'sigrun':('bf_lily',.95)}
 def say(t): return t.replace('C.L.A.R.U.S.','Clarus').replace('SMASH','smash').replace('BOOST','boost')
 def make(folder,v,sp,t):
     out=f'{game}/voice/{folder}/{lid(t)}.mp3'
