@@ -10,6 +10,7 @@ def lid(t):
     while h: s=d[h%36]+s;h//=36
     return s or '0'
 src={f:open(f'{game}/js/{f}.js').read() for f in('missions','blast','main')}
+gad=open(f'{game}/js/gadgets.js').read(); src['gadgets']='\n'.join(x for x in gad.split('\n') if 'this.say(' in x)
 lit=lambda s:[m.replace("\\'","'") for m in re.findall(r"'((?:[^'\\\n]|\\.)*)'",s)]
 lines={'clarus':[]}
 for m in re.finditer(r"who: '(\w+)'",src['missions']):
@@ -20,7 +21,7 @@ for m in re.finditer(r"who: '(\w+)'",src['missions']):
     lines.setdefault(w,[]).extend(got)
 npc={t for w in lines for t in lines[w]}
 spoken=lambda t:' ' in t and re.search(r'[.!?]$',t) and not re.search(r'[<>{}=;/]|=>',t) and t not in npc
-SKIP=re.compile(r'^(Waking up|Hold (Blast|LT|the mouse button to blast)|Tap |Press |Mega Shock|Smiling photon|Shields held|Boulder smashed|Windmill turning|None yet|This browser)')
+SKIP=re.compile(r'^(Waking up|Hold (Blast|LT|the mouse button to blast)|Tap |Press |Mega Shock|Smiling photon|Shields held|Boulder smashed|Windmill turning|None yet|This browser|Bounced it|Thunder Fists)')
 for f in src:
     for t in lit(src[f]):
         if spoken(t) and not SKIP.search(t) and t not in lines['clarus']: lines['clarus'].append(t)

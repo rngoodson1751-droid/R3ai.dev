@@ -1,8 +1,9 @@
 // Keyboard, mouse, touch and Xbox controller, folded into one small state object.
 import { phonePad } from './phone.js';
 export const input = { mx: 0, my: 0, lx: 0, ly: 0, up: 0, down: 0, boost: 0, blast: 0, guide: 0, smash: 0, view: 0, pause: 0, pad: false, touch: matchMedia('(pointer:coarse)').matches, menu: null };
-const K = new Set(), T = { mx: 0, my: 0, rx: 0, ry: 0, boost: 0, blast: 0, guide: 0 }; let dx = 0, dy = 0, prev = [], navT = 0, wasRemote, sprint = false;
-const MAP = { smash: ['KeyF', 'Enter', 'KeyJ'], view: ['KeyV'], pause: ['Escape', 'KeyP'] };
+const K = new Set(), T = { mx: 0, my: 0, rx: 0, ry: 0, boost: 0, blast: 0, guide: 0 }; let dx = 0, dy = 0, prev = [], navT = 0, wasRemote, sprint = false, wasBoost = 0, boostAt = 0;
+const EDGE = ['scan', 'seek', 'shield', 'fists', 'roll'];
+const MAP = { scan: ['Digit1', 'Numpad1'], seek: ['Digit2', 'Numpad2'], shield: ['Digit3', 'Numpad3'], fists: ['Digit4', 'Numpad4'], roll: ['KeyQ'], smash: ['KeyF', 'Enter', 'KeyJ'], view: ['KeyV'], pause: ['Escape', 'KeyP'] };
 export function initInput(canvas, onMode) {
   addEventListener('keydown', e => { if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter') && input.menu) return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && !input.menu) e.preventDefault(); if (!e.repeat) for (const k in MAP) if (MAP[k].includes(e.code)) input[k] = 1; K.add(e.code); mode(false, false); });
   addEventListener('keyup', e => K.delete(e.code)); addEventListener('blur', () => { K.clear(); Object.keys(T).forEach(k => T[k] = 0); });
@@ -24,11 +25,13 @@ export function poll(dt) {
   input.mx = T.mx + k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'); input.my = T.my + k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown'); input.up = +k('Space'); input.down = k('KeyC') || k('ControlLeft'); input.boost = T.boost || T.over || k('ShiftLeft') || k('ShiftRight'); input.guide = T.guide || k('KeyE'); input.blast = T.blast || k('KeyG'); input.lx = dx * .0042; input.ly = dy * .0036; dx = dy = 0;
   const cv = v => v * (.3 + .7 * Math.abs(v)); let rx = Math.abs(T.rx) < .1 ? 0 : cv(T.rx), ry = Math.abs(T.ry) < .1 ? 0 : cv(T.ry);
   if (p) { const B = i => p.buttons[i] ? (p.buttons[i].value || +p.buttons[i].pressed) : 0, hit = i => B(i) > .5 && !(prev[i] > .5); if (p.buttons.some(b => b.pressed) || Math.hypot(dz(p.axes[0]), dz(p.axes[1])) > .3) input.setMode(false, true);
-    input.mx += dz(p.axes[0]); input.my -= dz(p.axes[1]); rx += cv(dz(p.axes[2])); ry += cv(dz(p.axes[3])); input.up ||= B(0) > .5 || (!input.menu && B(12) > .5); input.down ||= B(1) > .5 || (!input.menu && B(13) > .5); input.blast ||= B(7) > .3;      // right trigger fires, left trigger or a stick click boosts
-    if (hit(10)) sprint = true; if (p.remote ? !B(10) : Math.hypot(dz(p.axes[0]), dz(p.axes[1])) < .3) sprint = false; input.boost ||= B(6) > .3 || sprint; input.guide ||= B(3) > .5; if (hit(2) || hit(5)) input.smash = 1; if (hit(4) || hit(8) || hit(11)) input.view = 1; if (hit(9)) input.pause = 1;
+    input.mx += dz(p.axes[0]); input.my -= dz(p.axes[1]); rx += cv(dz(p.axes[2])); ry += cv(dz(p.axes[3])); input.up ||= B(0) > .5; input.down ||= B(1) > .5; if (!input.menu) { if (hit(12)) input.scan = 1; if (hit(14)) input.seek = 1; if (hit(13)) input.shield = 1; if (hit(15)) input.fists = 1; if (hit(4)) input.roll = 1; } input.blast ||= B(7) > .3;      // right trigger fires, left trigger or a stick click boosts
+    if (hit(10)) sprint = true; if (p.remote ? !B(10) : Math.hypot(dz(p.axes[0]), dz(p.axes[1])) < .3) sprint = false; input.boost ||= B(6) > .3 || sprint; input.guide ||= B(3) > .5; if (hit(2) || hit(5)) input.smash = 1; if (hit(8) || hit(11)) input.view = 1; if (hit(9)) input.pause = 1;
     if (input.menu) { const bs = [...input.menu.querySelectorAll('button:not([hidden])')].filter(b => b.offsetParent); navT -= dt; const d = dz(p.axes[0]) + dz(p.axes[1]) + B(15) + B(13) - B(14) - B(12); if (Math.abs(d) > .5 && navT <= 0 && bs.length) { const i = bs.indexOf(document.activeElement); bs[(i + (d > 0 ? 1 : -1) + bs.length) % bs.length].focus(); navT = .24; } if (Math.abs(d) < .2) navT = 0; if (hit(0)) (bs.includes(document.activeElement) ? document.activeElement : input.menu.querySelector('.go') || bs[0])?.click(); }
     prev = p.buttons.map((b, i) => B(i)); }
   input.lx += rx * dt * 2.4; input.ly += ry * dt * 1.5; input.lift = Math.hypot(input.mx, input.my) < .15 && Math.abs(ry) > .25 ? -ry : 0;   // hovering: the right stick rises and sinks
+  if (input.boost && !wasBoost) { const n = performance.now(); if (n - boostAt < 330 && !input.menu) input.roll = 1; boostAt = n; } wasBoost = input.boost;      // two quick taps of Boost roll
   const l = Math.hypot(input.mx, input.my); if (l > 1) { input.mx /= l; input.my /= l; }
 }
+export const drain = () => { for (const k of EDGE.concat('smash', 'view')) input[k] = 0; };
 export const take = k => { const v = input[k]; input[k] = 0; return v; };

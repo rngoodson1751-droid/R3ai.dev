@@ -63,6 +63,7 @@ River's armor game (30 December 2026), in `static/games/speed-shocker/`. Plain E
 
 - `js/main.js` is boot, flight, camera, HUD and the loop. `js/suit.js` builds the armor (Mark 1 and Mark 2, one per design sheet). `js/world.js` places the islands, `js/terrain.js` and `js/props.js` build them, `js/sky.js` paints the sky.
 - `js/missions.js` is the story and missions 1 to 8. `js/blast.js` is the blasters, Mega Shock, Gloomies and mission 9.
+- `js/gadgets.js` is the suit's ten systems (31 December 2026): Shock Scan, Seekers, Shock Shield, Thunder Fists, the dodge roll, self-repair, the target marks and the list the Suit Lab shows. The plate by plate assembly, Shock Core and Thunder Fists' shapes are in `js/suit.js`; the Suit Lab screen is in `js/main.js`.
 - `pad/` is the phone controller page, `js/wire.js` and `js/phone.js` connect it, and `worker/pad/room.js` passes messages between the two. Test it with `npx wrangler dev --local`.
 - `voice/` holds every spoken line as an MP3 named by a hash of its text. After changing any spoken line, run `python3 tools/speed-shocker/voicegen.py static/games/speed-shocker <model folder>`. It needs `pip install kokoro-onnx soundfile`, ffmpeg, and from the kokoro-onnx GitHub release `model-files-v1.0` the files `kokoro-v1.0.fp16.onnx` saved as `k.onnx` and `voices-v1.0.bin` saved as `v.bin`. Kokoro is Apache 2.0.
 
