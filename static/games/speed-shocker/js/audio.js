@@ -12,6 +12,7 @@ export function unlock() {
   const loop = (type, f, q) => { const s = A.createBufferSource(); s.buffer = nbuf; s.loop = true; const b = A.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = A.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(sfx); s.start(); return [g, b]; };
   [jet, jetF] = loop('lowpass', 300, 2); [wind, windF] = loop('bandpass', 600, .6); next = A.currentTime + .1; setInterval(score, 120);
 }
+export const asleep = () => !A || A.state !== 'running';
 export function setSound(on) { audio.on = on; if (master) master.gain.setTargetAtTime(on ? .8 : 0, A.currentTime, .05); if (!on) hush(); }
 export function engine(thrust, speed) { if (!A) return; const t = A.currentTime; jet.gain.setTargetAtTime(.05 + thrust * .32, t, .08); jetF.frequency.setTargetAtTime(160 + thrust * 900, t, .1); wind.gain.setTargetAtTime(Math.min(.3, speed / 260), t, .15); windF.frequency.setTargetAtTime(350 + speed * 16, t, .15); }
 export function quiet() { if (A) { jet.gain.setTargetAtTime(0, A.currentTime, .1); wind.gain.setTargetAtTime(0, A.currentTime, .1); } }

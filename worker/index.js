@@ -10,6 +10,7 @@
 //                        with an @cityoflc.us email (worker/callcenter/access.js). Beside it, /live (buses) and /api (Google search, and
 //                        Google transit directions when given from= and to=, worker/callcenter/transit.js).
 // Everything is stored in the r3ai-requests database (see worker/schema.sql).
+import { PadRoom, padLink } from './pad/room.js';
 import lobbyDisplay from './private/lobby-display.html';
 import { live, tick, networkForPage } from './transit/live.js';
 import limitingFactor from './private/limiting-factor.html';
@@ -95,6 +96,7 @@ const ASKS_PER_DAY = 100;
 // Models that run on the free Workers AI allowance. The second is a fallback if the first is unavailable.
 const MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.1-8b-instruct-fast'];
 
+export { PadRoom };
 export default {
   // Every minute through the service day: keeps following the buses when nobody has the tracker open.
   async scheduled(event, env, ctx) { ctx.waitUntil(tick(env)); },
@@ -105,6 +107,7 @@ export default {
       if (request.method !== 'POST') return json({ error: 'Use the form at /request/ to send a request.' }, 405, { Allow: 'GET, POST' });
       return submit(request, env, url);
     }
+    if (url.pathname === '/api/pad') return padLink(request, env, url); // Speed Shocker's phone controller
     if (url.pathname === '/api/hit') return request.method === 'POST' ? hit(request, env, url) : json({ error: 'Not found.' }, 404);
     if (url.pathname === '/api/ask') return request.method === 'POST' ? ask(request, env, url) : json({ error: 'Use the page at /ask/ to ask a question.' }, 405, { Allow: 'POST' });
     const cc = url.pathname.match(/^\/work\/call-center(\/live|\/api|\/stops)?(\/?)$/);

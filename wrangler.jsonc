@@ -14,12 +14,15 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     // Unlisted pages are served by the Worker, so it has to see these addresses before the file server does.
-    "run_worker_first": ["/work/call-center", "/work/call-center/*", "/work/lobby-display/*", "/work/limiting-factor/*", "/work/get-around/*", "/work/wendy-guide/*", "/work/bethany-card/*", "/work/bethany-doty/*", "/work/clarus-van/*", "/work/council-briefing/*", "/work/via-council/*", "/work/via-council-fv/*", "/home/santa-tracker/*"]
+    "run_worker_first": ["/api/*", "/work/call-center", "/work/call-center/*", "/work/lobby-display/*", "/work/limiting-factor/*", "/work/get-around/*", "/work/wendy-guide/*", "/work/bethany-card/*", "/work/bethany-doty/*", "/work/clarus-van/*", "/work/council-briefing/*", "/work/via-council/*", "/work/via-council-fv/*", "/home/santa-tracker/*"]
   },
   // Where post requests are stored.
   "d1_databases": [
     { "binding": "DB", "database_name": "r3ai-requests", "database_id": "d69b294e-84e4-4568-b6da-3ee739dea136" }
   ],
+  // Phone controller rooms for Speed Shocker (worker/pad/room.js). They hold live connections only and store nothing.
+  "durable_objects": { "bindings": [{ "name": "PADS", "class_name": "PadRoom" }] },
+  "migrations": [{ "tag": "pads-1", "new_sqlite_classes": ["PadRoom"] }],
   // Cloudflare's AI models, used by Ask the site (/ask/). Runs on the free daily allowance.
   "ai": { "binding": "AI" },
   // The bus tracker follows the buses every minute on weekdays, 10:00 to 23:59 UTC (early morning to evening in

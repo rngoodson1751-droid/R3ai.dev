@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Speed Shocker controller</title>
+<meta name="description" content="Turns a phone into a wireless game controller for Speed Shocker.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- No manifest on purpose: without one, an iPhone's Home Screen icon opens this exact address, code included. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shocker Pad">
+<meta name="theme-color" content="#0c1030">
+<link rel="icon" href="/games/speed-shocker/icon-192.png">
+<link rel="apple-touch-icon" href="/games/speed-shocker/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;1,800;1,900&display=swap">
+<style>
+:root{color-scheme:dark;--gold:#ffc83a;--f:"Exo 2",system-ui,sans-serif;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0c1030;color:#f4f8ff;font:600 16px/1.35 var(--f);touch-action:none;overscroll-behavior:none;position:fixed;inset:0}
+[hidden]{display:none!important}
+/* the stage is always sideways: held upright, it is turned so the pad still faces the right way */
+#stage{position:fixed;left:0;top:0;overflow:hidden;transform-origin:0 0;touch-action:none;background:radial-gradient(120% 90% at 50% 0,#26307c,#141a4c 55%,#0c1030)}
+#stage.turn{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
+.b{position:absolute;display:grid;place-content:center;justify-items:center;touch-action:none;border:0;color:#fff;font:italic 900 27px/1 var(--f);background:#2b3474;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -4px 0 rgba(0,0,0,.28),0 4px 10px rgba(5,6,30,.5);text-shadow:0 1px 2px rgba(0,0,0,.45);transition:transform .05s}
+.b small{font:italic 800 13px/1 var(--f);margin-top:3px}
+.b.dn{transform:scale(.93);filter:brightness(1.35)}
+.t{top:calc(8px + var(--st));height:56px;width:17%;font-size:20px;grid-auto-flow:column;gap:8px;align-items:center}.t small{margin:0;font-size:16px}
+#LT{left:calc(12px + var(--sl));border-radius:22px 8px 8px 8px;background:#1446dc}#LB{left:calc(18% + 12px + var(--sl));width:13%;border-radius:8px 8px 18px 8px}
+#RT{right:calc(12px + var(--sr));border-radius:8px 22px 8px 8px;background:#9628c8}#RB{right:calc(18% + 12px + var(--sr));width:13%;border-radius:8px 8px 8px 18px;background:#c4141f}
+.mega #RT{background:linear-gradient(#ffe06a,#ff9a1a);color:#2a1200;text-shadow:none}
+.f{width:72px;height:72px;border-radius:50%;margin:-36px}
+#A{background:#0d9a34}#B{background:#cf1722}#X{background:#1a52ea}#Y{background:#e0a000}
+.z{position:absolute;touch-action:none}
+.s{position:absolute;width:136px;height:136px;margin:-68px;border-radius:50%;background:radial-gradient(#0b0f33 52%,#1d2560 54%,#0f1440);box-shadow:inset 0 0 0 3px rgba(143,214,255,.25),0 2px 0 rgba(255,255,255,.12);pointer-events:none}
+.s i{position:absolute;inset:28px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff,#b7c3e6);box-shadow:0 6px 14px rgba(3,4,24,.6),inset 0 0 0 5px rgba(20,26,76,.16);display:grid;place-items:center;font:italic 800 16px/1 var(--f);color:#141a4c}
+.s.on{box-shadow:inset 0 0 0 3px rgba(143,214,255,.75)}.s.max{box-shadow:inset 0 0 0 4px var(--gold),0 0 22px rgba(255,200,58,.65)}
+.d{width:42px;height:42px;margin:-21px;border-radius:9px;background:#323c84}.d svg{width:18px;height:18px}
+.m{top:calc(8px + var(--st));width:52px;height:44px;border-radius:22px;margin-left:-26px}.m svg{width:22px;height:22px}
+#info{position:absolute;left:50%;top:calc(62px + var(--st));transform:translateX(-50%);text-align:center;font-size:14px;white-space:nowrap;pointer-events:none;display:flex;gap:7px;align-items:center}#info i{width:10px;height:10px;border-radius:50%;background:#ff5a5a}#info.ok i{background:#3ee06a}
+#tip{position:absolute;left:50%;top:calc(92px + var(--st));line-height:1.3;transform:translateX(-50%);font-size:14px;white-space:pre;padding:9px 14px;min-height:40px;border-radius:20px;background:#323c84;border:0;color:#fff;font-family:var(--f);font-weight:600}
+#cover{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;background:rgba(12,16,48,.95);padding:16px calc(20px + env(safe-area-inset-right,0px)) 16px calc(20px + env(safe-area-inset-left,0px))}
+#cover h1{font:italic 900 30px/1.05 var(--f);margin:0}#cover p{margin:0;max-width:32em}
+#code{display:flex;gap:10px}#code input{width:190px;height:58px;font:italic 900 30px/1 var(--f);letter-spacing:.14em;text-align:center;text-transform:uppercase;border:0;border-radius:10px;background:#f4f8ff;color:#141a4c;-webkit-user-select:text;user-select:text}
+#cover button{height:58px;padding:0 26px;border:0;border-radius:10px;background:linear-gradient(#ffe06a,#ff9a1a);color:#2a1200;font:italic 900 22px/1 var(--f)}#cover .q{background:#323c84;color:#fff;font-size:17px;height:46px}
+@media(max-width:700px) and (orientation:landscape),(max-height:700px) and (orientation:portrait){.t small{font-size:14px}.t{font-size:17px}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="z" id="ZL" style="left:0;top:74px;width:44%;bottom:0"></div><div class="z" id="ZR" style="left:50%;top:44%;right:0;bottom:0"></div>
+  <div class="s" id="SL"><i>Fly</i></div><div class="s" id="SR"><i>Steer</i></div>
+  <button class="b t" id="LT" data-b="6">LT<small>Boost</small></button><button class="b t" id="LB" data-b="4">LB<small>View</small></button>
+  <button class="b t" id="RB" data-b="5"><small>Smash</small>RB</button><button class="b t" id="RT" data-b="7"><small>Blast</small>RT</button>
+  <button class="b m" id="VW" data-b="8" aria-label="View: helmet view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="12" height="10" rx="1"/><path d="M9 17v3h12V10h-3"/></svg></button><button class="b m" id="MN" data-b="9" aria-label="Menu: pause"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button class="b f" id="Y" data-b="3">Y<small>Guide</small></button><button class="b f" id="X" data-b="2">X<small>Smash</small></button><button class="b f" id="B" data-b="1">B<small>Down</small></button><button class="b f" id="A" data-b="0">A<small>Up</small></button>
+  <button class="b d" id="D12" data-b="12" aria-label="Up"><svg viewBox="0 0 10 10" fill="#fff"><path d="M5 2l4 6H1z"/></svg></button><button class="b d" id="D13" data-b="13" aria-label="Down"><svg viewBox="0 0 10 10" fill="#fff"><path d="M5 8L1 2h8z"/></svg></button><button class="b d" id="D14" data-b="14" aria-label="Left"><svg viewBox="0 0 10 10" fill="#fff"><path d="M2 5l6-4v8z"/></svg></button><button class="b d" id="D15" data-b="15" aria-label="Right"><svg viewBox="0 0 10 10" fill="#fff"><path d="M8 5L2 9V1z"/></svg></button>
+  <div id="info" role="status"><i></i><span>Not connected</span></div>
+  <button id="tip" hidden></button>
+</div>
+<form id="cover"><h1>Speed Shocker controller</h1><p id="msg">On the computer or TV, open the game, choose Phone controller and type the code it shows.</p><div id="code"><input id="cin" maxlength="5" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Code" placeholder="CODE"><button>Connect</button></div><button type="button" class="q" id="other" hidden>Use a different code</button></form>
+<script type="module">
+import { wire, CODE } from '../js/wire.js';
+const $ = i => document.getElementById(i), stage = $('stage'), KEY = 'speed-shocker-pad-code', standalone = navigator.standalone === true || matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
+let turned = false, W = 0, H = 0, link = null, code = '';
+
+/* ---------- layout: an Xbox-style pad, sized to the phone ---------- */
+const at = (e, x, y) => { e.style.left = x + 'px'; e.style.top = y + 'px'; }, home = {};
+function layout() {
+  const w = innerWidth, h = innerHeight; turned = h > w; W = turned ? h : w; H = turned ? w : h; stage.classList.toggle('turn', turned); stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.transform = turned ? `translateX(${w}px) rotate(90deg)` : '';
+  const cs = getComputedStyle($('LT')), L = parseFloat(cs.left) - 12, R = parseFloat(getComputedStyle($('RT')).right) - 12, u = W - L - R, bot = H - 14, k = Math.max(.8, Math.min(1.12, H / 390));
+  home.L = [L + Math.max(86, u * .135), Math.min(H * .53, bot - 80)]; home.R = [L + u * .655, bot - 78 * k]; at($('SL'), ...home.L); at($('SR'), ...home.R);
+  const cx = L + u - Math.max(104, u * .145), cy = Math.min(H * .53, bot - 108), g = 58 * k; at($('Y'), cx, cy - g); at($('A'), cx, cy + g); at($('X'), cx - g, cy); at($('B'), cx + g, cy);
+  const dx = L + u * .345, dy = bot - 74 * k, s = 42; at($('D12'), dx, dy - s); at($('D13'), dx, dy + s); at($('D14'), dx - s, dy); at($('D15'), dx + s, dy); $('VW').style.left = W / 2 - 34 + 'px'; $('MN').style.left = W / 2 + 34 + 'px';
+}
+addEventListener('resize', layout); layout(); setTimeout(layout, 400);
+const pt = e => turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
+
+/* ---------- sticks and buttons ---------- */
+const ax = [0, 0, 0, 0], held = Array(17).fill(0), until = Array(17).fill(0), slide = new Map(); let edge = false;
+const press = (i, d) => { held[i] = Math.max(0, held[i] + (d ? 1 : -1)); if (d) { until[i] = performance.now() + 90; navigator.vibrate?.(12); } kick(); };
+function stick(zone, el, i, hm) {
+  const nub = el.firstElementChild; let id = null, o = null; const R = 54, end = e => { if (e.pointerId !== id) return; id = null; ax[i] = ax[i + 1] = 0; nub.style.transform = ''; el.classList.remove('on', 'max'); at(el, ...home[hm]); if (i === 0) edge = false; kick(); };
+  zone.addEventListener('pointerdown', e => { if (id !== null) return; e.preventDefault(); id = e.pointerId; try { zone.setPointerCapture(id); } catch { } o = pt(e); at(el, ...o); el.classList.add('on'); kick(); });      // the stick jumps to the thumb, so there is no need to look down
+  zone.addEventListener('pointermove', e => { if (e.pointerId !== id) return; const p = pt(e); let x = (p[0] - o[0]) / R, y = (p[1] - o[1]) / R; const l = Math.hypot(x, y); if (i === 0) { edge = l > (edge ? 1.35 : 1.6); el.classList.toggle('max', edge); } if (l > 1) { x /= l; y /= l; } ax[i] = x; ax[i + 1] = y; nub.style.transform = `translate(${x * 40}px,${y * 40}px)`; kick(); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(n, end);
+}
+stick($('ZL'), $('SL'), 0, 'L'); stick($('ZR'), $('SR'), 2, 'R');
+for (const b of document.querySelectorAll('[data-b]')) { const i = +b.dataset.b, right = [7, 5, 0, 1, 2, 3].includes(i); let id = null, o = null;
+  b.addEventListener('pointerdown', e => { if (id !== null) return; e.preventDefault(); id = e.pointerId; try { b.setPointerCapture(id); } catch { } o = pt(e); b.classList.add('dn'); press(i, 1); });
+  b.addEventListener('pointermove', e => { if (e.pointerId !== id || !right) return; const p = pt(e); let x = (p[0] - o[0]), y = (p[1] - o[1]); const l = Math.hypot(x, y); if (l < 12) slide.delete(b); else { const m = Math.min(1, (l - 12) / 60) / l; slide.set(b, [x * m, y * m]); } kick(); });      // slide while holding to steer with the same thumb
+  const end = e => { if (e.pointerId !== id) return; id = null; b.classList.remove('dn'); slide.delete(b); press(i, 0); }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, end); }
+for (const n of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'contextmenu', 'dblclick']) stage.addEventListener(n, e => { if (!e.target.closest('#cover,#tip')) e.preventDefault(); }, { passive: false });
+
+/* ---------- sending: quick when the link is direct, gentler through the internet ---------- */
+let seq = Math.floor(Date.now() / 100) % 1e9 * 10, lastT = 0, lastS = '', want = false; const kick = () => { want = true; };
+function pump() {
+  const now = performance.now(), d = link?.direct; let m = 0; for (let i = 0; i < 17; i++) if (held[i] || until[i] > now) m |= 1 << i; if (edge) m |= 1 << 10;
+  let rx = ax[2], ry = ax[3]; for (const [x, y] of slide.values()) { rx += x; ry += y; } const c = v => Math.round(Math.max(-1, Math.min(1, v)) * 100), s = [c(ax[0]), c(ax[1]), c(rx), c(ry), m].join(), idle = s === '0,0,0,0,0';
+  const gap = s !== lastS ? (d ? 14 : 32) : d ? 100 : idle ? 1500 : 400; if (link?.ready && now - lastT >= gap) { if (link.send(++seq + ',' + s)) { lastT = now; lastS = s; } } want = false;
+}
+setInterval(pump, 8);
+
+/* ---------- connecting ---------- */
+const info = (ok, t) => { $('info').classList.toggle('ok', ok); $('info').lastElementChild.textContent = t; };
+function connect(c) {
+  code = c; link?.close(); history.replaceState(null, '', '#' + c); try { localStorage.setItem(KEY, c); } catch { } $('code').hidden = true; $('other').hidden = false; $('msg').textContent = 'Connecting to ' + c; info(false, 'Connecting');
+  link = wire('pad', c, { state(s) { $('cover').hidden = s.peer; if (s.peer) { info(true, s.direct ? 'Connected on Wi-Fi' : 'Connected'); awake(); lastS = ''; } else { info(false, s.online ? 'Waiting for the game' : 'Connecting'); $('msg').textContent = s.online ? `Open Speed Shocker on the computer or TV and choose Phone controller. This pad joins code ${c} by itself.` : 'Connecting to ' + c; stage.classList.remove('mega'); } tip(s.peer); },
+    data(t) { let m; try { m = JSON.parse(t); } catch { return; } if (m.k === 'hud') { stage.classList.toggle('mega', !!m.mega); if (m.hit) navigator.vibrate?.(60); } }, replaced() { $('cover').hidden = false; $('msg').textContent = 'Another phone took over as the controller.'; $('code').hidden = true; $('other').hidden = false; $('other').textContent = 'Take it back'; info(false, 'Not connected'); } });
+}
+$('cover').onsubmit = e => { e.preventDefault(); const c = $('cin').value.trim().toUpperCase(); if (CODE.test(c)) { $('cin').blur(); connect(c); } else $('msg').textContent = 'The code has five letters or numbers. It never uses the letters I or O, or the numbers 0 or 1.'; };
+$('other').onclick = () => { if ($('other').textContent === 'Take it back') { $('other').textContent = 'Use a different code'; return connect(code); } link?.close(); link = null; $('code').hidden = false; $('other').hidden = true; $('msg').textContent = 'Type the code shown by the game.'; info(false, 'Not connected'); };
+let lock = null; async function awake() { try { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch { } } document.addEventListener('visibilitychange', () => { if (!document.hidden && link?.ready) awake(); }); stage.addEventListener('pointerup', () => { if (link?.ready) awake(); });
+
+/* full screen: a button where the phone allows it, Home Screen steps on an iPhone */
+const root = document.documentElement, req = root.requestFullscreen || root.webkitRequestFullscreen; let tipOff = false;
+function tip(on) { const t = $('tip'); t.hidden = !on || standalone || tipOff || !!document.fullscreenElement; t.textContent = req ? 'Go full screen' : 'Full screen: Share, then\nAdd to Home Screen'; }
+$('tip').onclick = async () => { if (req) { try { await req.call(root, { navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape').catch(() => { }); } catch { } } tipOff = !req; tip(!!link?.ready); }; document.addEventListener('fullscreenchange', () => tip(!!link?.ready));
+
+let first = location.hash.slice(1).toUpperCase(); if (!CODE.test(first)) { try { first = localStorage.getItem(KEY) || ''; } catch { first = ''; } } if (CODE.test(first)) connect(first);
+addEventListener('hashchange', () => { const c = location.hash.slice(1).toUpperCase(); if (CODE.test(c) && c !== code) connect(c); });
+window.PAD = { ax, held, get link() { return link; } };
+</script>
+</body>
+</html>

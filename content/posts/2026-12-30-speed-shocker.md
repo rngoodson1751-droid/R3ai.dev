@@ -20,7 +20,7 @@ You fly. You can also smash things, which is what the suit is for. There are nin
 
 ![The Speed Shocker suit standing beside the cosmic cauldron on the game's title screen](/posts/speed-shocker-suit.jpg)
 
-Nobody can lose. If you get stuck, hold Guide and the suit flies you there. There is some real science tucked in as well, such as the three quarks that make a proton and why bubbles have colors.
+Nobody can lose. If you get stuck, hold Guide and the suit flies you there. If you're playing on a computer or a TV, your phone can be the controller: choose Phone controller and scan the square. There is some real science tucked in as well, such as the three quarks that make a proton and why bubbles have colors.
 
 ## Then the notes started
 

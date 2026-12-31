@@ -8,6 +8,7 @@ Robert Goodson's personal site. Read `README.md` for how content, the build and 
 - Pushing to `main` publishes. Cloudflare deploys the Worker `r3ai-dev` from this repo within a minute or two.
 - The service worker (`src/sw.js`) is network-first, so published changes show up right away. If you change what it caches, bump the `PAGES` cache name.
 - The service worker must never handle Google Maps (`maps.googleapis.com`, `maps.gstatic.com`). Its cache-first rule for scripts from other sites once saved the Maps loader, and the stale copy made Google refuse the Call Center map with `NotLoadingAPIFromGoogleMapsError` (23 December 2026).
+- Everything under `/api/` needs `run_worker_first` too (31 December 2026): the static 404 page was answering `/api/requests`, `/api/hit` and `/api/ask` before the Worker saw them.
 - No dependencies and no framework. Keep it that way unless Robert asks otherwise.
 - Every unlisted `/work/<name>/` page needs its path in `run_worker_first` in `wrangler.jsonc`, or the static 404 page answers before the Worker sees the key (found 20 November 2026; Clarus van was missing).
 - Everything pushed must be mobile ready. This is Robert's standing rule (10 October 2026). Before pushing, check every new or changed page, post, game or tool at phone width (about 390 px wide, and sideways for games), and give anything interactive touch controls. A game that needs a keyboard or controller is not finished. The rule applies to work from 10 October 2026 forward. Pages and games already on the site before then do not need to be gone back over unless Robert asks.
@@ -119,6 +120,8 @@ Robert Goodson's personal site. Read `README.md` for how content, the build and 
 - C.L.A.R.U.S. is a warm, composed British woman with dry wit, from Clarus's own brief. Her lines are recorded MP3s; a changed line needs a new recording or it falls back to the device's voice. Do not say the voice is ChatGPT's Vale or matches it.
 - The left stick is a throttle (Robert's choice, 30 December 2026): any push flies him forward, laid out flat, after a short running start; straight back brakes; letting go hovers. The right stick does the aiming, so keep it precise.
 - Full screen buttons are on the title screen and in the top bar. iPhones do not allow it for web pages, so there the button shows Add to Home Screen steps, and `manifest.webmanifest` opens it full screen from the icon.
+- Phone controller (31 December 2026): `/games/speed-shocker/pad/` turns a phone into an Xbox-style pad for the game on a computer or TV. `js/wire.js` is the shared link (WebRTC over the home Wi-Fi, with the WebSocket as backup), `js/phone.js` is the game's side (QR code, code, and a stand-in gamepad for `input.js`), and `worker/pad/room.js` is the `PadRoom` Durable Object that introduces the two. It stores nothing. The code stays the same on each computer so a phone's Home Screen icon keeps working; do not add a manifest to the pad page, or an iPhone's icon would lose the code.
+- Controller buttons, phone and real Xbox alike: LS fly (click, or push past the edge on a phone, to boost), RS steer, RT blast, LT boost, RB and X smash, A up, B down, Y guide, LB and View helmet view, Menu pause.
 - `window.SS` exposes the game for tests; `#low` in the address uses the lightest graphics.
 
 ## River's Santa Tracker (unlisted)
