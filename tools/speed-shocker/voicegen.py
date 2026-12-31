@@ -24,7 +24,7 @@ for k,w in(('D','dee'),('N','sigrun')): lines[w]=[t for t in re.findall(r"\b"+k+
 src['quests']='\n'.join("'"+t+"'" for t in re.findall(r"\bK\('((?:[^'\\\n]|\\.)*)'\)",q))
 npc={t for w in lines for t in lines[w]}
 spoken=lambda t:' ' in t and re.search(r'[.!?]$',t) and not re.search(r'[<>{}=;/]|=>',t) and t not in npc
-SKIP=re.compile(r'^(Waking up|Hold (Blast|LT|the mouse button to blast)|Tap |Press |Mega Shock|Smiling photon|Shields held|Boulder smashed|Windmill turning|None yet|This browser|Bounced it|Thunder Fists|Smashed it|Team combo|Your teammate is|Play on your own)')
+SKIP=re.compile(r'^(Waking up|Hold (Blast|LT|the mouse button to blast)|Tap |Press |Mega Shock|Smiling photon|Shields held|Boulder smashed|Windmill turning|None yet|This browser|Bounced it|Thunder Fists|Smashed it|Team combo|Titan Mode!|That suit did not|The suit could not|Trinity Beam|Father and Son|Your teammate is|Play on your own)')
 for f in src:
     for t in lit(src[f]):
         if spoken(t) and not SKIP.search(t) and t not in lines['clarus']: lines['clarus'].append(t)

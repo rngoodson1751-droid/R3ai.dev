@@ -67,12 +67,13 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .fs{display:flex;gap:10px;align-items:center}.fs svg{width:20px;height:20px}.ghost{background:var(--panel);padding:13px 20px;min-height:48px;box-shadow:inset 0 0 0 2px rgba(143,214,255,.3)}
 #credit{font-size:14px;opacity:.9;margin-top:14px;text-shadow:0 1px 6px #120a40}
 @media(orientation:portrait){#title{background:linear-gradient(rgba(14,8,58,.6),rgba(14,8,58,0) 34%,rgba(14,8,58,0) 58%,rgba(14,8,58,.66))}}
+.suits button b{white-space:nowrap}@media(max-width:480px){.suits button small{display:none}.suits button{min-height:52px;padding:10px 20px}}
 @media(max-height:460px){.suits button{min-height:52px;padding:8px 16px}#title p{margin-top:8px;max-width:19em}.logo{font-size:62px}.go{padding:13px 38px}.suits{margin-bottom:10px}#credit{margin-top:8px}}
 </style>
 <section id="title" hidden>
   <div><h1 class="logo" aria-label="Speed Shocker"><b>Speed</b><b>Shocker</b></h1><p>The floating isles need a hero, River. Suit up.</p></div>
   <div>
-    <div class="suits" role="group" aria-label="Choose your suit"><button class="cut" data-mk="1" aria-pressed="true"><b>Mark 1</b><small>Rocket canisters</small></button><button class="cut" data-mk="2" aria-pressed="false"><b>Mark 2</b><small>Twin jet pods</small></button></div>
+    <div class="suits" role="group" aria-label="Choose your suit"><button class="cut" data-mk="1" aria-pressed="true"><b>Mark 1</b><small>Rocket canisters</small></button><button class="cut" data-mk="2" aria-pressed="false"><b>Mark 2</b><small>Twin jet pods</small></button><button class="cut" data-mk="3" aria-pressed="false"><b>Talos</b><small>Six vector fins</small></button></div>
     <div class="row"><button class="go cut" id="play">Fly</button><button class="ghost cut" data-mv>Multiverse</button><button class="ghost cut" data-team hidden><span>Play together</span></button><button class="ghost cut" data-lab>Suit Lab</button><button class="ghost cut fs" data-phone hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="12" r="1.6"/></svg><span>Phone controller</span></button><button class="ghost cut fs" data-fs aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg><span>Full screen</span></button><button class="ghost cut" id="fresh" hidden>Start over</button></div>
     <p id="pnote" role="status" hidden></p><div id="credit">Suits designed by River and Clarus</div>
   </div>
