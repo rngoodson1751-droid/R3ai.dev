@@ -61,7 +61,7 @@ To open a chapter directly while working on it, add `?c=4` to the address (0 to 
 
 River's armor game (30 December 2026), in `static/games/speed-shocker/`. Plain ES modules with three.js r160 from jsdelivr, no build step.
 
-- `js/main.js` is boot, flight, camera, HUD and the loop. `js/suit.js` loads the armor and moves it, and `js/face.js` is the cartoon River behind the mask. `js/world.js` places the islands, `js/terrain.js` and `js/props.js` build them, `js/sky.js` paints the sky.
+- `js/main.js` is boot, flight, camera, HUD and the loop. `js/suit.js` loads the armor and moves it, and `js/face.js` is the photo behind the mask, kept only in the player's browser. `js/world.js` places the islands, `js/terrain.js` and `js/props.js` build them, `js/sky.js` paints the sky.
 - `js/missions.js` is the story and missions 1 to 8. `js/blast.js` is the blasters, Mega Shock, Gloomies and mission 9.
 - `js/gadgets.js` is the suit's ten systems (31 December 2026): Shock Scan, Seekers, Shock Shield, Thunder Fists, the dodge roll, self-repair, the target marks and the list the Suit Lab shows. The plate by plate assembly, Shock Core and Thunder Fists' shapes are in `js/suit.js`; the Suit Lab screen is in `js/main.js`.
 - The multiverse (31 December 2026): `js/realms.js` swaps worlds (sky, light, fog, walls) and hides the isles, which stay loaded. `js/city.js` builds New York, Universe 7 and `js/asgard.js` builds Asgard. `js/foes.js` has the enemies and bosses. `js/quests.js` has the five missions; each step has `init()` for its plain data, `sim()` that only the leading player runs, and `view()` that both run. `worlds/1.jpg` to `5.jpg` are the mission pictures.

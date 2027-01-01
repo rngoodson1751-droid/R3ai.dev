@@ -37,6 +37,9 @@ export class Blasters {
   }
   *targets() { const G = this.G; for (const g of this.gl) if (!g.dead) yield g; for (const o of G.breakables) if (!o.broken) yield o; for (const o of G.rocks || []) if (o.t > 0) yield o; for (const o of G.bosses || []) if (!o.gone) yield o; }
   center(o, v) { v.copy(o.position); if (!o.gloomy && !o.rock && !o.boss && !o.bubble) v.y += o.r * .4; return v; }
+  near(from, f) {      // what the aim is passing over: k is 1 dead centre, 0 at the edge
+    let best = 0, d = this._n ||= V(); for (const o of this.targets()) { this.center(o, a).sub(from); const l = a.length(); if (l > 130 || l < 4) continue; a.normalize(); const k = 1 - Math.acos(Math.min(1, a.dot(f))) / (.07 + o.r / l); if (k > best) { best = k; d.copy(a); } } return best > 0 ? { k: Math.min(1, best * 1.6), d } : null;
+  }
   pick(from, f) { let best = null, bs = -1; for (const o of this.targets()) { this.center(o, a).sub(from); const l = a.length(); if (l > 130) continue; const c = a.normalize().dot(f); if (c < .72) continue; const s = c * 2 - l / 130 + (o.gloomy ? .1 : 0); if (s > bs) { bs = s; best = o; } } if (!best && this.G.R.id === 'isles') for (const o of this.G.W.bubbles) { if (o.gone > 0) continue; a.copy(o.position).sub(from); const l = a.length(); if (l < 85 && a.normalize().dot(f) > .95) { best = o; break; } } return best; }
 
   // called after the suit is posed, so the arms can be turned toward the target

@@ -1,7 +1,7 @@
 // The two heroes. Their armor is sculpted in Blender (tools/speed-shocker/armor) and arrives here as small files:
 // one mesh per joint, sharing one set of textures. This file puts it on a skeleton, moves it, and makes it flow on like living metal.
 import * as THREE from 'three';
-import { makeFace } from './face.js';
+import { makeFace, hasFace } from './face.js';
 import { V, C, TAU, PI, clamp, lerp, damp, clock, glow, G } from './util.js';
 
 /* ---------- loading ---------- */
@@ -88,7 +88,7 @@ export class Suit {
     for (const p of A.parts) { if (p.b === 'vane') { for (let i = 0; i < 6; i++) { const g = new THREE.Group(), k = i < 3 ? 1 : -1, [y] = FIN[i % 3]; g.position.set(k * .115, y, -.15 - .012 * (i % 3)); hang(p, g, M); g.visible = false; this.b.chest.add(g); this.fins.push(g); } this.finPart = p; continue; } const face = p.b === 'head' && !this.talos, h = hang(p, this.b[p.b.replace(/^shoulder/, 'pad')], p.k === 'core' ? this.coreM : face ? armorMat(A, hq, this.u, p) : M); if (face) { this.helm = h; h.castShadow = true; } }
     this.root.updateMatrixWorld(true); this.on = true; return this;
   }
-  openMask(v = !this.maskWant) { this.maskWant = v && !this.talos; return this.maskWant; }      // only Speed Shocker shows who is inside
+  openMask(v = !this.maskWant) { this.maskWant = v && !this.talos && hasFace(); return this.maskWant; }      // only Speed Shocker shows who is inside
   loose() { const g = new THREE.Group(), p = this.finPart; if (!p) return g; const i = new THREE.Group(), m = new THREE.Mesh(p.g, this.M); m.position.fromArray(p.lo); m.scale.setScalar(p.s); i.add(m); i.rotation.x = PI / 2; i.position.z = -.6; g.add(i); return g; }      // one free-flying fin, point first along +z
   /* Arms. Every pose or aim only says where a hand would like to be. The hand is a weight on a spring, so it speeds up, overshoots a touch and
      settles; the elbow and shoulder are then worked out from the hand, with the elbow always pointing down and out the way a real one does. */
@@ -131,7 +131,7 @@ export class Suit {
   }
   update(dt, look = 0) {
     this.asm.value = Math.min(1, this.asm.value + (this.on ? dt / 1.7 : 0)); const done = this.asm.value > .97; for (const e of this.eyes) e.visible = done; this.coreG.visible = this.coreM.visible = this.on && this.asm.value > .12; if (this.talos) { this.wings(dt); this.titan = damp(this.titan, this.titanWant, 5, dt); this.b.hip.scale.setScalar(this.size * (1 + .85 * this.titan)); this.guard -= dt; }
-    { const u = this.u.maskK, w = this.maskWant && done ? 1 : 0; u.value = w > u.value ? Math.min(1, u.value + dt / .75) : Math.max(0, u.value - dt / .5); if (u.value > 0) { if (!this.face) { this.face = makeFace(); this.face.position.set(0, .002, .004); this.b.head.add(this.face); } this.face.tick(dt); this.eyes.forEach(e => e.visible = false); } if (this.face) this.face.visible = u.value > 0; if (this.helm) this.helm.castShadow = u.value === 0; }
+    { const u = this.u.maskK, w = this.maskWant && done ? 1 : 0; u.value = w > u.value ? Math.min(1, u.value + dt / .75) : Math.max(0, u.value - dt / .5); if (u.value > 0) { if (!this.face) { this.face = makeFace(); this.b.head.add(this.face); } this.face.tick(dt); this.eyes.forEach(e => e.visible = false); } if (this.face) this.face.visible = u.value > 0; if (this.helm) this.helm.castShadow = u.value === 0; }
     this.fistK = damp(this.fistK, this.fistWant, this.fistWant ? 7 : 10, dt); for (const g of this.fists) { g.visible = this.fistK > .03; g.scale.setScalar(this.fistK * (this.talos ? .72 : .85) * (1 + .35 * Math.sin(this.fistK * PI))); }
     this.t += dt; const T = POSE[this.pose], t = this.t, k = this.snap ? 1 : 1 - Math.exp(-(this.pose === 'smash' ? 18 : 8) * dt); this.snap = false;
     this.runPhase += dt * this.run * 11; const rp = this.runPhase, rn = clamp(this.run);
