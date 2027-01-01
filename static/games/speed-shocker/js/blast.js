@@ -46,10 +46,7 @@ export class Blasters {
     if (edge && this.power >= 1 && this.mega <= 0) { const mt = G.net?.on && G.net.mate?.close; this.mega = mt ? 3.8 : 2.4; this.power = 0; sound.mega(); fx.zap(2.4); fx.ring(G.pos, 11, '#ffd24a', .7, G.cam.position); G.kick(.6); G.hud.toast(mt ? 'Father and Son Overcharge!' : suit.talos ? 'Trinity Beam!' : 'Mega Shock!'); if (suit.talos) suit.guard = 0; }
     this.fire = held || this.mega > 0 ? .45 : this.fire - dt; this.aim = damp(this.aim, this.fire > 0 && !(suit.talos && this.mega > 0) ? 1 : 0, this.fire > 0 ? 18 : 7, dt);
     const dad = suit.talos, hands = [suit.b.handL, suit.b.handR], P = this._p ||= [V(), V()];
-    if (this.aim > .02) {      // point both arms along the shot, palms out
-      suit.root.updateMatrixWorld(true); suit.b.chest.getWorldQuaternion(q).invert(); a.copy(this.dir).applyQuaternion(q); q2.setFromUnitVectors(DOWN, a); const kick = [this.side ? 0 : 1, this.side ? 1 : 0];
-      ['L', 'R'].forEach((s, i) => { const sh = suit.b['shoulder' + s], fo = suit.b['fore' + s], ha = suit.b['hand' + s]; sh.quaternion.slerp(q2, this.aim); fo.rotation.x = lerp(fo.rotation.x, -.12 - kick[i] * clamp(this.cd * 5) * .5, this.aim); fo.rotation.y *= 1 - this.aim; fo.rotation.z *= 1 - this.aim; ha.rotation.x = -1.15 * this.aim; }); suit.root.updateMatrixWorld(true);
-    } else { hands.forEach(h => h.rotation.x = 0); }
+    suit.aimArms(this.dir, this.aim, this.side, clamp(this.cd / .13)); suit.root.updateMatrixWorld(true);
     hands.forEach((h, i) => { h.getWorldPosition(P[i]); P[i].addScaledVector(this.dir, .28); const g = this.palm[i]; g.position.copy(P[i]); g.material.opacity = this.aim * (.55 + .4 * Math.sin(G.t * 40 + i * 3)); g.visible = seen && this.aim > .05; });
 
     // rapid fire, alternating hands
