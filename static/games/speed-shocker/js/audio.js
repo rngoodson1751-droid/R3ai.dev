@@ -1,5 +1,5 @@
 // All sound is synthesised here: score, boosters, chimes, smashes. Voices go through voice().
-let A = null, master, music, sfx, verb, jet, jetF, windF, wind, nbuf;
+let A = null, master, music, sfx, verb, verbM, jet, jetF, windF, wind, nbuf;
 export const audio = { on: true, voiceOn: true, voice: 'emma', vol: 1, speaking: false };
 const mtof = m => 440 * 2 ** ((m - 69) / 12);
 
@@ -8,7 +8,7 @@ export function unlock() {
   if (A) { A.resume?.(); return; } const X = window.AudioContext || window.webkitAudioContext; if (!X) return; A = new X();
   master = A.createGain(); master.gain.value = audio.on ? .8 : 0; const cmp = A.createDynamicsCompressor(); master.connect(cmp).connect(A.destination); music = A.createGain(); music.gain.value = audio.mate ? 0 : .32; sfx = A.createGain(); sfx.gain.value = .75; music.connect(master); sfx.connect(master);
   nbuf = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const ir = A.createBuffer(2, A.sampleRate * 2.6, A.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3; } verb = A.createConvolver(); verb.buffer = ir; const vg = A.createGain(); vg.gain.value = .5; verb.connect(vg).connect(master);
+  const ir = A.createBuffer(2, A.sampleRate * 2.6, A.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3; } verb = A.createConvolver(); verb.buffer = ir; const vg = A.createGain(); vg.gain.value = .5; verb.connect(vg).connect(master); verbM = A.createConvolver(); verbM.buffer = ir; const vm = A.createGain(); vm.gain.value = .5; verbM.connect(vm).connect(music);
   const loop = (type, f, q) => { const s = A.createBufferSource(); s.buffer = nbuf; s.loop = true; const b = A.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = A.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(sfx); s.start(); return [g, b]; };
   [jet, jetF] = loop('lowpass', 300, 2); [wind, windF] = loop('bandpass', 600, .6); next = A.currentTime + .1; setInterval(score, 120);
 }
@@ -48,21 +48,42 @@ export const sound = {
   rumble() { if (!A) return; const t = A.currentTime; tone(50, t, 1.4, 'sawtooth', .3, sfx, 30, .4); hiss(t, 1.4, 240, 60, .6, 'lowpass'); },
 };
 
-/* a gentle generative score that swells in flight and gets drums in the action */
-let next = 0, step = 0; audio.energy = 0;
-const CH = [[50, 57, 62, 66, 69, 73], [47, 54, 62, 66, 69, 74], [43, 50, 59, 62, 67, 74], [45, 52, 61, 64, 69, 71], [50, 57, 62, 66, 69, 76], [42, 49, 57, 61, 66, 73], [43, 55, 59, 62, 66, 71], [45, 57, 61, 64, 69, 76]];
-const MEL = [0, 0, 5, 0, 4, 0, 3, 5, 0, 4, 0, 0, 5, 0, 0, 3, 4, 0, 5, 4, 0, 0, 3, 0, 5, 0, 4, 0, 0, 0, 0, 0];
-function score() {
-  if (!A || A.state !== 'running') return; const e = audio.energy, q = .27; if (next < A.currentTime - 1) next = A.currentTime + .05;
-  while (next < A.currentTime + .3) {
-    const bar = (step >> 4) % CH.length, c = CH[bar], s = step % 16, t = next;
-    if (s === 0) for (const [i, m] of c.slice(0, 5).entries()) { const o = A.createOscillator(), f = A.createBiquadFilter(), g = A.createGain(); o.type = i ? 'sawtooth' : 'triangle'; o.frequency.value = mtof(m) * (1 + (i % 2 ? .003 : -.003)); f.type = 'lowpass'; f.frequency.setValueAtTime(320, t); f.frequency.linearRampToValueAtTime(850 + e * 1500, t + q * 8); f.frequency.linearRampToValueAtTime(320, t + q * 17); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(i ? .075 : .24, t + q * 4); g.gain.linearRampToValueAtTime(0, t + q * 17.5); o.connect(f).connect(g).connect(music); g.connect(verb); o.start(t); o.stop(t + q * 18); }
-    tone(mtof(c[2 + [0, 2, 1, 3, 2, 1, 3, 2][s % 8] % 4] + 12), t, .7, 'triangle', .05 + e * .05, music, 0, .5);
-    const n = MEL[step % 32]; if (n && (bar % 4 !== 3 || s < 8)) tone(mtof(c[n] + 12), t, 1.7, 'sine', .16, music, 0, .8);
-    if (e > .35) { if (s % 8 === 0 || (s === 6 && e > .7)) tone(120, t, .28, 'sine', .55 * e, music, 42, 0); if (s % 4 === 2) hiss(t, .05, 7000, 6000, .05 * e, 'highpass'); if (s === 4 || s === 12) hiss(t, .16, 1900, 900, .12 * e); if (s % 2 === 0) tone(mtof(c[0]), t, .22, 'sawtooth', .08 * e, music, 0, 0); }
-    step++; next += q;
-  }
+/* ---------- music: an upbeat adventure theme, played live. Every world has its own key, speed and band, and the action brings in more of it ---------- */
+let next = 0, step = 0, song = 'isles'; audio.energy = 0; audio.song = 'isles';
+const MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10];
+// chords and tunes are steps of the scale. A tune is [sixteenth, step of the scale, length]
+const TUNE = [
+  [[0, 7, 2], [2, 9, 2], [4, 11, 3], [7, 11, 1], [8, 12, 2], [10, 11, 2], [12, 9, 4]], [[0, 8, 4], [4, 9, 4], [8, 11, 7]], [[0, 10, 2], [2, 12, 2], [4, 14, 3], [7, 14, 1], [8, 13, 2], [10, 12, 2], [12, 10, 4]], [[0, 11, 8], [10, 10, 2], [12, 9, 2], [14, 8, 2]],
+  [[0, 9, 3], [3, 9, 3], [6, 7, 2], [8, 5, 4], [12, 7, 4]], [[0, 10, 3], [3, 10, 3], [6, 9, 2], [8, 7, 4], [12, 8, 4]], [[0, 8, 2], [2, 9, 2], [4, 10, 2], [6, 11, 2], [8, 12, 2], [10, 13, 2], [12, 15, 4]], [[0, 14, 11]]], HOOK = [[[0, 14, 2], [3, 12, 2], [6, 11, 4], [11, 9, 1], [12, 11, 4]], [[0, 12, 2], [3, 11, 2], [6, 9, 4], [11, 8, 1], [12, 9, 4]], [[0, 10, 2], [3, 9, 2], [6, 7, 4], [11, 9, 1], [12, 10, 4]], [[0, 11, 6], [8, 12, 2], [10, 13, 2], [12, 11, 4]]];
+const SONGS = {
+  isles: { bpm: 128, key: 50, sc: MAJ, ch: [0, 0, 3, 4, 5, 3, 4, 4], lead: 'sawtooth', arp: 'square', kit: 1 },
+  city: { bpm: 124, key: 52, sc: MIN, ch: [0, 0, 5, 6, 0, 2, 5, 6], lead: 'square', arp: 'sawtooth', kit: 2 },
+  asgard: { bpm: 132, key: 50, sc: MIN, ch: [0, 6, 5, 6, 0, 2, 5, 4], lead: 'sawtooth', arp: 'triangle', kit: 3 },
+  reef: { bpm: 120, key: 53, sc: MAJ, ch: [0, 5, 3, 4, 0, 5, 3, 4], lead: 'triangle', arp: 'sine', kit: 4 } };
+const deg = (S, n, o = 0) => S.key + S.sc[((n % 7) + 7) % 7] + 12 * (Math.floor(n / 7) + o);
+function synth(m, t, dur, type, vol, cut, wet = .2, det = 7) { const g = A.createGain(), f = A.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 2.5; f.frequency.setValueAtTime(cut * 2.2, t); f.frequency.exponentialRampToValueAtTime(cut, t + Math.min(.18, dur)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.setValueAtTime(vol * .8, t + Math.max(.02, dur - .05)); g.gain.linearRampToValueAtTime(0, t + dur + .04); for (const d of det ? [-det, det] : [0]) { const o = A.createOscillator(); o.type = type; o.frequency.value = mtof(m); o.detune.value = d; o.connect(f); o.start(t); o.stop(t + dur + .06); } f.connect(g).connect(music); if (wet) { const w = A.createGain(); w.gain.value = wet; g.connect(w).connect(verbM); } }
+function drum(k, t, v) {
+  if (k === 'kick') tone(155, t, .2, 'sine', .85 * v, music, 44, 0); else if (k === 'tom') tone(150, t, .26, 'sine', .55 * v, music, 78, .15); else if (k === 'low') tone(96, t, .5, 'sine', .8 * v, music, 50, .25); else hit(k, t, v);
 }
+function hit(k, t, v) { const [f, q, d, type] = { clap: [1700, 1.1, .15, 'bandpass'], snare: [2300, .6, .17, 'bandpass'], hat: [8800, .8, .035, 'highpass'], open: [7600, .8, .16, 'highpass'], shake: [6200, 1.6, .05, 'bandpass'] }[k], s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(); s.buffer = nbuf; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0006, t + d); s.connect(b).connect(g).connect(music); s.start(t, Math.random()); s.stop(t + d + .02); if (k === 'snare') tone(210, t, .1, 'triangle', v * .5, music, 130, 0); }
+function beat(t, e) {
+  const S = SONGS[song], q = 15 / S.bpm, s = step % 16, bar = step >> 4, b8 = bar % 8, sect = (bar >> 3) % 4, root = S.ch[b8], calm = sect === 2, full = e > .4, K = S.kit, fill = b8 === 7 && s >= 12;
+  // sections: 0 theme, 1 hook, 2 a lighter breather that still moves, 3 theme with everyone in
+  const kick = { 1: [0, 4, 8, 12], 2: [0, 6, 10], 3: [0, 3, 8, 11], 4: [0, 7, 8] }[K]; if (!fill && kick.includes(s) && !(calm && b8 < 4 && s % 8)) drum(K === 3 ? 'low' : 'kick', t, full ? 1 : .8);
+  if (s === 4 || s === 12) drum(K === 1 ? 'clap' : K === 4 ? 'shake' : 'snare', t, (K === 4 ? .5 : .34) * (calm ? .6 : 1)); if (fill) drum(K === 3 ? 'tom' : 'snare', t, .16 + (s - 12) * .07);
+  if (s % 4 === 2) drum(K === 4 ? 'shake' : 'open', t, .11); if (!calm || full) drum('hat', t, s % 2 ? .05 : .085); if (K === 3 && (s === 6 || s === 14)) drum('tom', t, .8);
+  const bass = K === 2 ? { 0: 0, 3: 0, 6: 7, 8: 0, 10: 4, 11: 0, 14: 7 }[s] : K === 4 ? { 0: 0, 4: 4, 6: 7, 8: 0, 12: 4, 14: 2 }[s] : s % 2 ? undefined : s % 4 ? 7 : 0; if (bass !== undefined) synth(deg(S, root + bass, -1), t, q * (K === 4 ? 2.4 : 1.6), K === 4 ? 'triangle' : 'sawtooth', K === 4 ? .34 : .2, 260 + e * 500, 0, 6);
+  const A_ = [0, 2, 4, 7, 4, 2, 9, 7]; synth(deg(S, root + A_[(s + (bar % 2) * 3) % 8], 1), t, q * .8, S.arp, (S.arp === 'sine' ? .13 : S.arp === 'triangle' ? .1 : .04) * (calm ? 1.25 : 1), 1500 + 1600 * e + 500 * Math.sin(step * .05), .3, 0);
+  if (s === 0 || (s === 8 && full)) for (const d of [0, 2, 4]) synth(deg(S, root + d, 1), t, q * (s ? 3 : 7), 'sawtooth', .032, 900 + e * 900, .5, 11); if ([3, 6, 11, 14].includes(s) && !calm) for (const d of [0, 2, 4]) synth(deg(S, root + d, 1), t, q * .7, 'sawtooth', .03, 1700, .15, 8);
+  const L = sect === 1 ? HOOK[bar % 4] : sect === 2 ? (b8 > 3 ? HOOK[bar % 4] : null) : TUNE[b8]; if (L) for (const [at, n, len] of L) if (at === s) { const m = deg(S, n, 1); synth(m, t, len * q * .92, S.lead, S.lead === 'triangle' ? .2 : .085, 2300 + e * 1400, .45, 9); if (sect === 3 || full) synth(m - 12, t, len * q * .92, 'triangle', .07, 1800, .2, 0); if (K === 4) synth(m + 12, t, .12, 'sine', .07, 5000, .5, 0); }
+  return q;
+}
+function score() {
+  if (!A || A.state !== 'running' || audio.mate) return; if (audio.song !== song && step % 16 === 0) { song = SONGS[audio.song] ? audio.song : 'isles'; step = 0; } if (next < A.currentTime - 1) next = A.currentTime + .05;
+  while (next < A.currentTime + .3) { next += beat(next, audio.energy); step++; }
+}
+// renders a stretch of music without playing it, for checking levels and for sharing
+export async function bounce(name, secs, e = .5) { const keep = [A, music, verb, verbM, nbuf, song, step], R = 44100; A = new OfflineAudioContext(2, secs * R, R); const c = A.createDynamicsCompressor(); c.connect(A.destination); music = A.createGain(); music.gain.value = .34; music.connect(c); nbuf = A.createBuffer(1, R * 2, R); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const ir = A.createBuffer(2, R * 2, R); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3; } verb = verbM = A.createConvolver(); verb.buffer = ir; const g = A.createGain(); g.gain.value = .16; verb.connect(g).connect(c); song = name; step = 0; let t = .05; while (t < secs - 1) { t += beat(t, e); step++; } const ctx = A;[A, music, verb, verbM, nbuf, song, step] = keep; return ctx.startRendering(); }
 
 /* ---------- speech: recorded lines, the same on every device. The device's own voice only fills in for a missing file ---------- */
 export const VOICES = [['emma', 'Emma'], ['isabella', 'Isabella'], ['blend', 'Emma and Isabella']];
