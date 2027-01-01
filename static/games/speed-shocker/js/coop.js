@@ -2,6 +2,7 @@
 // Each side flies its own suit and tells the other where it is about twenty times a second. Nothing is stored and there is no chat.
 import * as THREE from 'three';
 import { wire, newCode, CODE } from './wire.js';
+import { split, halfWire } from './split.js';
 import { Suit, TALOS } from './suit.js';
 import { V, C, TAU, PI, clamp, lerp, damp, glow } from './util.js';
 import { sound } from './audio.js';
@@ -12,10 +13,10 @@ export const teamReady = 'WebSocket' in window && /(^|\.)r3ai\.dev$|^localhost$|
 export function makeCoop(G, hq, on) {
   const { scene, fx } = G; let link = null, seq = 0, inSeq = -1, inSid = '', sid = Math.random().toString(36).slice(2, 8), ev = [], evId = 0, evIn = 0, acc = 0, last = 0, was = false;
   const N = { on: false, host: true, guest: false, role: null, code: '', dmg: {}, mate: null, online: false, away: false, get lead() { return N.host || !N.on; },
-    open(role, code) { N.close(); N.role = role; N.host = role === 'host'; N.guest = !N.host; N.code = code || newCode(); reset(); link = wire(role, N.code, { data: recv, state(s) { N.online = s.online; N.direct = s.direct; if (!s.peer && was) { was = N.on = false; drop(); on('off'); } on('state'); }, replaced() { link = null; N.on = was = false; drop(); on('replaced'); } }); on('state'); return N.code; },
+    open(role, code) { N.close(); N.role = role; N.host = role === 'host'; N.guest = !N.host; N.code = code || newCode(); reset(); link = (split ? (x, y, o) => halfWire(x, o) : wire)(role, N.code, { data: recv, state(s) { N.online = s.online; N.direct = s.direct; if (!s.peer && was) { was = N.on = false; drop(); on('off'); } on('state'); }, replaced() { link = null; N.on = was = false; drop(); on('replaced'); } }); on('state'); return N.code; },
     close() { link?.close(); link = null; const h = N.on; N.on = was = false; N.host = true; N.guest = false; N.role = null; N.dmg = {}; drop(); if (h) on('off'); },
     send(k, d) { if (N.on) ev.push([++evId, k, d]); },
-    tick(dt) { if (!link) return; acc += dt; if (acc > (N.direct ? .045 : .066)) { acc = 0; if (N.guest && Object.keys(N.dmg).length && N.on) { N.send('h', N.dmg); N.dmg = {}; } const me = G.me(); link.send('~' + JSON.stringify({ t: ++seq, i: sid, a: evIn, e: ev, ...me, ...(N.host ? { Q: G.quests.snap() } : {}) })); } if (N.on) { const quiet = performance.now() - last; const w = quiet > 3500; if (w !== N.away) { N.away = w; on(w ? 'away' : 'here'); } mate(dt); } } };
+    tick(dt) { if (!link) return; acc += dt; if (acc > (split ? .03 : N.direct ? .045 : .066)) { acc = 0; if (N.guest && Object.keys(N.dmg).length && N.on) { N.send('h', N.dmg); N.dmg = {}; } const me = G.me(); link.send('~' + JSON.stringify({ t: ++seq, i: sid, a: evIn, e: ev, ...me, ...(N.host ? { Q: G.quests.snap() } : {}) })); } if (N.on) { const quiet = performance.now() - last; const w = quiet > 3500; if (w !== N.away) { N.away = w; on(w ? 'away' : 'here'); } mate(dt); } } };
   const reset = () => { seq = 0; inSeq = -1; inSid = ''; ev = []; evId = evIn = 0; };
   function recv(t) {
     if (t[0] !== '~' || t.length > 15500) return; let p; try { p = JSON.parse(t.slice(1)); } catch { return; } if (!Array.isArray(p.p) || p.p.some(n => !Number.isFinite(n))) return; if (p.i !== inSid) { inSid = p.i; inSeq = -1; evIn = 0; ev = ev.map((e, i) => [i + 1, e[1], e[2]]); evId = ev.length; } if (p.t <= inSeq) return; inSeq = p.t; last = performance.now();

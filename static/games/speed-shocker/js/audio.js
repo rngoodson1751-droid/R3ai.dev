@@ -6,7 +6,7 @@ const mtof = m => 440 * 2 ** ((m - 69) / 12);
 export function unlock() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { }   // keep sound on when an iPhone's silent switch is set
   if (A) { A.resume?.(); return; } const X = window.AudioContext || window.webkitAudioContext; if (!X) return; A = new X();
-  master = A.createGain(); master.gain.value = audio.on ? .8 : 0; const cmp = A.createDynamicsCompressor(); master.connect(cmp).connect(A.destination); music = A.createGain(); music.gain.value = .32; sfx = A.createGain(); sfx.gain.value = .75; music.connect(master); sfx.connect(master);
+  master = A.createGain(); master.gain.value = audio.on ? .8 : 0; const cmp = A.createDynamicsCompressor(); master.connect(cmp).connect(A.destination); music = A.createGain(); music.gain.value = audio.mate ? 0 : .32; sfx = A.createGain(); sfx.gain.value = .75; music.connect(master); sfx.connect(master);
   nbuf = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const ir = A.createBuffer(2, A.sampleRate * 2.6, A.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3; } verb = A.createConvolver(); verb.buffer = ir; const vg = A.createGain(); vg.gain.value = .5; verb.connect(vg).connect(master);
   const loop = (type, f, q) => { const s = A.createBufferSource(); s.buffer = nbuf; s.loop = true; const b = A.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = A.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(sfx); s.start(); return [g, b]; };
@@ -73,9 +73,9 @@ function clip(text, who) { const u = url(text, who); if (!clips.has(u)) { if (cl
 export function preload(lines) { if (A && audio.on && audio.voiceOn) lines.slice(0, 4).forEach(([who, t]) => clip(t, who)); }
 export function setVolume(v) { audio.vol = v; if (vgain) vgain.gain.value = v; }
 export function hush() { hushN++; try { src?.stop(); } catch { } src = null; try { speechSynthesis.cancel(); } catch { } duck(false); }
-function duck(on) { audio.speaking = on; if (music) music.gain.setTargetAtTime(on ? .12 : .32, A.currentTime, .25); if (sfx) sfx.gain.setTargetAtTime(on ? .5 : .75, A.currentTime, .2); }
+function duck(on) { audio.speaking = on; if (music) music.gain.setTargetAtTime(audio.mate ? 0 : on ? .12 : .32, A.currentTime, .25); if (sfx) sfx.gain.setTargetAtTime(on ? .5 : .75, A.currentTime, .2); }
 export async function voice(text, who) {           // resolves true once spoken, false if it could not speak
-  if (!A || !audio.on || !audio.voiceOn) return false; hush(); const id = hushN; duck(true);
+  if (!A || !audio.on || !audio.voiceOn || audio.mate) return false; hush(); const id = hushN; duck(true);
   try {
     const b = await Promise.race([clip(text, who), new Promise(r => setTimeout(r, 3500, null))]); if (id !== hushN) return false;
     if (b) return await new Promise(res => { if (!vgain) { vgain = A.createGain(); vgain.gain.value = audio.vol ?? 1; vgain.connect(master); } const s = src = A.createBufferSource(); s.buffer = b; s.connect(vgain); s.onended = () => res(id === hushN); s.start(); });
@@ -83,3 +83,5 @@ export async function voice(text, who) {           // resolves true once spoken,
   } catch { return false; } finally { if (id === hushN) duck(false); }
   return false;
 }
+
+export const sleep = () => { hush(); A?.suspend?.(); };

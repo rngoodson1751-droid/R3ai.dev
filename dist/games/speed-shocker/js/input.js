@@ -1,4 +1,5 @@
 // Keyboard, mouse, touch and Xbox controller, folded into one small state object.
+import { split } from './split.js';
 import { phonePad } from './phone.js';
 export const input = { mx: 0, my: 0, lx: 0, ly: 0, up: 0, down: 0, boost: 0, blast: 0, guide: 0, smash: 0, view: 0, mask: 0, pause: 0, back: 0, shake: true, sens: 1, flip: false, slow: 1, turn: 0, aimX: 0, aimY: 0, raw: null, pads: 0, pad: false, touch: matchMedia('(pointer:coarse)').matches, menu: null };
 const K = new Set(), T = { mx: 0, my: 0, rx: 0, ry: 0, boost: 0, blast: 0, guide: 0 }; let dx = 0, dy = 0, prev = [], wasRemote, sprint = false, wasBoost = 0, boostAt = 0;
@@ -46,7 +47,7 @@ function centre(p, now) {      // learn the resting point, but only from a stick
   return a.map((v, i) => Math.max(-1, Math.min(1, (v - c.o[i]) / (1 - Math.abs(c.o[i])))));
 }
 function pickPad(now) {        // several controllers can be paired at once: listen to whichever one is being used
-  let all = []; try { all = [...(navigator.getGamepads?.() || [])].filter(g => g && g.connected && g.buttons.length > 9 && g.axes.length > 3); } catch { } const ph = phonePad(); if (ph) all.push(ph); input.pads = all.length;
+  let all = []; try { all = [...(navigator.getGamepads?.() || [])].filter(g => g && g.connected && g.buttons.length > 9 && g.axes.length > 3); } catch { } const ph = phonePad(); if (ph) all.push(ph); if (split) all = [split.pad].filter(Boolean); input.pads = all.length;
   let best = null, bt = -1; for (const g of all) { const id = g.remote ? 'phone' : g.index, a = centre(g, now), use = g.buttons.some(b => b.pressed || b.value > .3) || Math.hypot(a[0], a[1]) > .3 || Math.hypot(a[2], a[3]) > .3; if (use) seen.set(id, now); const t = (seen.get(id) || 0) + (id === chosen ? 250 : 0); if (t > bt) { bt = t; best = [g, a, id]; } }
   if (!best) { chosen = null; return null; } if (best[2] !== chosen) { chosen = best[2]; prev = []; } return best;
 }
@@ -54,7 +55,7 @@ const latch = []; let P = null, dir = [0, 0], dirT = 0, lastS = 0, ticker = 0;
 const val = (p, i) => p.buttons[i] ? (p.buttons[i].value || +p.buttons[i].pressed) : 0;
 // Buttons are read about a hundred times a second, not once a picture, so a quick tap counts even when the picture is slow.
 function sample() {
-  const now = performance.now(), m = input.menu; dirT -= Math.min(now - lastS, 40); lastS = now; P = pickPad(now); if (!P) { dir = [0, 0]; return; } const [p, ax] = P, fresh = p.buttons.map((b, i) => val(p, i) > .5 && !(prev[i] > .5)); prev = p.buttons.map((b, i) => val(p, i)); if (fresh.some(Boolean)) input.setMode(false, true);
+  if (input.off) { P = null; return; } const now = performance.now(), m = input.menu; dirT -= Math.min(now - lastS, 40); lastS = now; P = pickPad(now); if (!P) { dir = [0, 0]; return; } const [p, ax] = P, fresh = p.buttons.map((b, i) => val(p, i) > .5 && !(prev[i] > .5)); prev = p.buttons.map((b, i) => val(p, i)); if (fresh.some(Boolean)) input.setMode(false, true);
   if (!m) { fresh.forEach((f, i) => { if (f) latch[i] = 1; }); dir = [0, 0]; return; }
   let hx = val(p, 15) - val(p, 14), hy = val(p, 13) - val(p, 12); const hat = p.mapping !== 'standard' && p.axes.length > 9 ? Math.round((p.axes[9] + 1) * 3.5) : -1; if (hat >= 0 && hat < 8) { hx = [0, 1, 1, 1, 0, -1, -1, -1][hat]; hy = [-1, -1, 0, 1, 1, 1, 0, -1][hat]; }      // some browsers report the D-pad as a ninth stick
   const big = Math.hypot(ax[0], ax[1]), on = dir[0] || dir[1] ? .35 : .5; if (!hx && !hy && big > on) Math.abs(ax[0]) > Math.abs(ax[1]) ? hx = Math.sign(ax[0]) : hy = Math.sign(ax[1]); if (hx) hy = 0;
