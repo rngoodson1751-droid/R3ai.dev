@@ -14,6 +14,8 @@
 <meta property="og:title" content="Speed Shocker">
 <meta property="og:image" content="https://r3ai.dev/shots/speed-shocker.jpg">
 <link rel="icon" href="/favicon.svg">
+<!-- keep this above the preloads: a browser ignores it if any module starts loading first -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js">
@@ -77,7 +79,7 @@ body.padded #mvl button:is(:focus,.sel),#mvl button:focus-visible,body.padded #l
   <div><h1 class="logo" aria-label="Speed Shocker"><b>Speed</b><b>Shocker</b></h1><p>The floating isles need a hero, River. Suit up.</p></div>
   <div>
     <div class="suits" role="group" aria-label="Choose your suit"><button class="cut" data-mk="1" aria-pressed="true"><b>Mark 1</b><small>Rocket canisters</small></button><button class="cut" data-mk="2" aria-pressed="false"><b>Mark 2</b><small>Twin jet pods</small></button><button class="cut" data-mk="3" aria-pressed="false"><b>Talos</b><small>Six vector fins</small></button></div>
-    <div class="row"><button class="go cut" id="play">Fly</button><button class="ghost cut" data-mv>Multiverse</button><button class="ghost cut" data-team hidden><span>Play together</span></button><button class="ghost cut" data-mask aria-pressed="false"><span>Open mask</span></button><button class="ghost cut" data-lab>Suit Lab</button><button class="ghost cut" data-ctl>Controls</button><button class="ghost cut fs" data-fs aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg><span>Full screen</span></button><button class="ghost cut" id="fresh" hidden>Start over</button></div>
+    <div class="row"><button class="go cut" id="play">Fly</button><button class="go cut" id="two">2 players</button><button class="ghost cut" data-mv>Multiverse</button><button class="ghost cut" data-team hidden><span>Play together</span></button><button class="ghost cut" data-mask aria-pressed="false"><span>Open mask</span></button><button class="ghost cut" data-lab>Suit Lab</button><button class="ghost cut" data-ctl>Controls</button><button class="ghost cut fs" data-fs aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg><span>Full screen</span></button><button class="ghost cut" id="fresh" hidden>Start over</button></div>
     <p id="pnote" role="status" hidden></p><div id="credit">Suits designed by River and Clarus</div>
   </div>
 </section>
@@ -189,7 +191,6 @@ body.mega #bBl{background:linear-gradient(#ffe06a,#ff9a1a);color:#2a1200;text-sh
 </style>
 <section id="fshow" hidden role="dialog" aria-label="Full screen on this device"><div class="cut"><h2>Full screen on an iPhone</h2><p>iPhones do not let a web page fill the screen. Add the game to the Home Screen and it opens full screen, like an app.</p><ol><li>Open this page in Safari and tap the Share button.</li><li>Tap Add to Home Screen, then Add.</li><li>Open Speed Shocker from its new icon.</li></ol><button class="go cut" id="fsok">Got it</button></div></section>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>addEventListener('error',e=>{const m=document.getElementById('msg');if(m&&!document.getElementById('load').classList.contains('off'))m.textContent='The suit could not start. Please reload the page.'},true)</script>
 <script type="module" src="js/main.js"></script>
 </body>
