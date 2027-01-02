@@ -58,17 +58,17 @@ export class Gadgets {
   finsReady(suit) { if (this.fn.of === suit) return; this.fn.forEach(m => this.G.scene.remove(m)); this.fn = [...Array(6)].map((_, i) => { const m = suit.loose(); m.v = V(); m.t = 0; m.i = i; m.fin = 1; m.visible = false; this.G.scene.add(m); return m; }); this.fn.of = suit; }
   useTalos(k) {
     const G = this.G, { fx, hud } = G, suit = G.suit();
-    if (k === 'scan') { this.on.scan = 9; this.scT = 0; this.sc.position.copy(G.pos); this.genius = 5; sound.scan(); hud.toast('Genius Mode'); this.say('genius', 'Genius Mode. Take your time, the world can wait.'); }
-    if (k === 'seek') { this.finsReady(suit); const T = [...G.bl.targets()].filter(o => G.bl.center(o, a).distanceTo(G.pos) < 170).sort((p, q) => p.position.distanceTo(G.pos) - q.position.distanceTo(G.pos)); this.launch(T); this.say('fins', T.length ? 'Fins away. They do come back.' : 'No targets, but it does look rather splendid.'); }
-    if (k === 'shield') { this.on.shield = 8; suit.guard = 8; sound.shieldUp(); this.say('guard', 'Guardian dome up. Room for two in here.'); }
-    if (k === 'fists') { this.on.fists = 12; sound.plates(); fx.zap(1); suit.fistsOn(true); G.kick(.5); fx.ring(G.pos, 16, '#5fe6ff', .6, G.cam.position); hud.toast('Titan Mode!'); this.say('titan', 'Titan Mode. Please mind your head.'); }
+    if (k === 'scan') { this.on.scan = 9; this.scT = 0; this.sc.position.copy(G.pos); this.genius = 5; sound.scan(); hud.toast('Genius Mode'); this.say('genius', 'Genius Mode. Take your time. The world can wait, and frankly it should.'); }
+    if (k === 'seek') { this.finsReady(suit); const T = [...G.bl.targets()].filter(o => G.bl.center(o, a).distanceTo(G.pos) < 170).sort((p, q) => p.position.distanceTo(G.pos) - q.position.distanceTo(G.pos)); this.launch(T); this.say('fins', T.length ? 'Fins away. They do come back. Unlike your left socks.' : 'No targets. But it does look splendid, so I shall allow it.'); }
+    if (k === 'shield') { this.on.shield = 8; suit.guard = 8; sound.shieldUp(); this.say('guard', 'Guardian dome up. Room for two in here. Three, if nobody brings snacks.'); }
+    if (k === 'fists') { this.on.fists = 12; sound.plates(); fx.zap(1); suit.fistsOn(true); G.kick(.5); fx.ring(G.pos, 16, '#5fe6ff', .6, G.cam.position); hud.toast('Titan Mode!'); this.say('titan', 'Titan Mode. Please mind your enormous head.'); }
   }
   ready(k) { return !(this.cd[k] > 0); }
   use(k) {
     const G = this.G, { fx, hud } = G; if (!this.ready(k)) { sound.tick(); return false; } this.cd[k] = GADGETS.find(g => g[0] === k)[2]; if (G.suit().talos) { this.useTalos(k); return true; }
-    if (k === 'scan') { this.on.scan = 9; this.scT = 0; this.sc.position.copy(G.pos); sound.scan(); this.say('scan', 'Scanning. Everything worth knowing about is now marked.'); }
-    if (k === 'seek') { const T = [...G.bl.targets()].filter(o => G.bl.center(o, a).distanceTo(G.pos) < 170).sort((p, q) => p.position.distanceTo(G.pos) - q.position.distanceTo(G.pos)); this.launch(T); this.say('seek', T.length ? 'Seekers away. They never miss.' : 'Nothing to chase just now, so do enjoy the fireworks.'); }
-    if (k === 'shield') { this.on.shield = 7; sound.shieldUp(); this.say('shield', 'Shock Shield up. Nothing gets through.'); }
+    if (k === 'scan') { this.on.scan = 9; this.scT = 0; this.sc.position.copy(G.pos); sound.scan(); this.say('scan', 'Scanning. Everything worth knowing about is now marked. You are welcome.'); }
+    if (k === 'seek') { const T = [...G.bl.targets()].filter(o => G.bl.center(o, a).distanceTo(G.pos) < 170).sort((p, q) => p.position.distanceTo(G.pos) - q.position.distanceTo(G.pos)); this.launch(T); this.say('seek', T.length ? 'Seekers away. They never miss. It is a family trait.' : 'Nothing to chase just now, so do enjoy the very expensive fireworks.'); }
+    if (k === 'shield') { this.on.shield = 7; sound.shieldUp(); this.say('shield', 'Shock Shield up. Nothing gets through. Not even homework.'); }
     if (k === 'fists') { this.on.fists = 10; sound.plates(); fx.zap(1); G.suit().fistsOn(true); hud.toast('Thunder Fists!'); this.say('fists', 'Smart Plates, forming Thunder Fists. Do be careful with the furniture.'); }
     return true;
   }
@@ -76,7 +76,7 @@ export class Gadgets {
   roll(dir) { const G = this.G; if (this.rollT > 0) return; this.rollT = .75; G.roll = -dir * TAU; c.set(-Math.cos(G.C.yaw), 0, Math.sin(G.C.yaw)); G.vel.addScaledVector(c, dir * 46); sound.dash(); G.fx.ring(G.pos, 7, '#6fd0ff', .4, G.cam.position); }
   get safe() { return this.on.shield > 0 || this.rollT > .1; }
   shieldHit(from) { const u = this.sh.material.uniforms; u.hit.value = 1; u.hd.value.copy(from).sub(this.sh.position).normalize(); sound.shieldHit(); }
-  bump(n) { if (this.on.shield > 0) return; this.armor = Math.max(20, this.armor - n); }
+  bump(n) { this.G.sass?.hit(); if (this.on.shield > 0) return; this.armor = Math.max(20, this.armor - n); }
 
   update(dt, inp, take, suit, seen) {
     const G = this.G, { fx } = G; for (const k in this.cd) this.cd[k] -= dt; for (const k in this.on) this.on[k] -= dt; this.rollT -= dt;
@@ -94,7 +94,7 @@ export class Gadgets {
       if (m.o) { G.bl.center(m.o, a).sub(m.position); const l = a.length(); b.crossVectors(a, m.v).normalize().multiplyScalar(Math.sin(G.t * 9 + m.i) * 22); m.v.lerp(a.normalize().multiplyScalar(88).add(b), 1 - Math.exp(-5.5 * dt)); if (l < (m.o.r || 2) + 88 * dt) { fx.burst(m.position, 24, ['#ffd24a', '#6fd0ff', '#ff8af0'], 14, .7, .6, 0); G.bl.hit(m.o, 3, a); if (m.fin) { m.hits++; m.v.multiplyScalar(.6).add(b.set((Math.random() - .5) * 60, 30, (Math.random() - .5) * 60)); m.back = m.hits > 2 ? 1 : 0; } else m.t = 0; } } else m.v.addScaledVector(a.set(Math.sin(G.t * 7 + m.i) * 40, 12, Math.cos(G.t * 7 + m.i) * 40), dt);
       m.position.addScaledVector(m.v, dt); m.lookAt(a.copy(m.position).add(m.v)); fx.emit(m.position, a.copy(m.v).multiplyScalar(.1), C(m.fin ? '#5fe6ff' : m.i % 2 ? '#ffc93a' : '#5fc8ff'), .8, .5); if (m.t <= 0) { if (m.fin) suit.finOut[m.i] = 0; else if (!m.o) fx.burst(m.position, 40, [['#ff3a6a', '#3aa0ff', '#4aff7a', '#ffd23a'][m.i % 4], '#ffffff'], 20, .9, 1.2, 5); m.visible = false; } }
     // self-check: dents mend themselves
-    if (this.armor < 62 && this.fix <= 0) { this.fix = 3; this.say('fix', 'A few dents. Repairing them as we fly.', 1); sound.plates(); }
+    if (this.armor < 62 && this.fix <= 0) { this.fix = 3; this.say('fix', 'A few dents. I had just polished that. Repairing it as we fly.', 1); sound.plates(); }
     if (this.fix > 0) { this.fix -= dt; this.armor = Math.min(100, this.armor + dt * 26); if (Math.random() < dt * 26) { a.copy(suit.root.position).add(b.set(Math.random() - .5, Math.random() * 2 - 1, Math.random() - .5)); fx.emit(a, b.multiplyScalar(5), C('#7bffb0'), .32, .5, 5); } }
     this.core = G.bl.power; this.marks(dt, seen); this.tiles();
   }

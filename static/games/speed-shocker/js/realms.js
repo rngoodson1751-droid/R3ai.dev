@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { V, C, clamp, clock, noiseTex } from './util.js';
 import { buildCity } from './city.js';
 import { buildAsgard } from './asgard.js';
+import { buildReef } from './reef.js';
 
 /* a real sky: sun, scattering, wind-blown clouds, and stars or aurora when it is dark. Baked once to a cube. */
 const skyFrag = `varying vec3 vD; uniform vec3 zen,mid,hor,sunC,cl0,cl1,S; uniform float cover,stars,aur;
@@ -57,7 +58,7 @@ export class Walls {
   clip(from, to) { for (let i = 1; i <= 7; i++) { const k = i / 7, q = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, z: from.z + (to.z - from.z) * k }; if (this.inside(q, .5)) { const s = Math.max(.08, (i - 1.2) / 7); to.lerpVectors(from, to, s); return; } } }
 }
 
-export const PLACES = { city: { name: 'New York, Universe 7', build: buildCity }, asgard: { name: 'Asgard', build: buildAsgard } };
+export const PLACES = { city: { name: 'New York, Universe 7', build: buildCity }, asgard: { name: 'Asgard', build: buildAsgard }, reef: { name: 'The Sunken City', build: buildReef } };
 export function makeRealms(G, renderer, Q, kids) {
   const { scene, W } = G, made = {}, home = { bg: scene.background, env: scene.environment, fog: scene.fog.density, fogC: scene.fog.color.clone() }, L = scene.children.filter(o => o.isLight), base = L.map(l => [l, l.color.clone(), l.groundColor?.clone(), l.intensity]);
   const hemi = L.find(l => l.isHemisphereLight), fill = L.find(l => l.isDirectionalLight && l !== W.sun); let away = null;

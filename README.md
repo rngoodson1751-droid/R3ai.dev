@@ -61,6 +61,7 @@ To open a chapter directly while working on it, add `?c=4` to the address (0 to 
 
 River's armor game (30 December 2026), in `static/games/speed-shocker/`. Plain ES modules with three.js r160 from jsdelivr, no build step.
 
+- `js/split.js` is two players on one screen, `js/team.js` the six heroes who join River, `js/reef.js` the Sunken City, `js/love.js` the Power of Love, `js/sass.js` C.L.A.R.U.S.'s extra remarks and `js/folk.js` the string band that plays the music.
 - `js/main.js` is boot, flight, camera, HUD and the loop. `js/suit.js` loads the armor and moves it, and `js/face.js` is the photo behind the mask, kept only in the player's browser. `js/world.js` places the islands, `js/terrain.js` and `js/props.js` build them, `js/sky.js` paints the sky.
 - `js/missions.js` is the story and missions 1 to 8. `js/blast.js` is the blasters, Mega Shock, Gloomies and mission 9.
 - `js/gadgets.js` is the suit's ten systems (31 December 2026): Shock Scan, Seekers, Shock Shield, Thunder Fists, the dodge roll, self-repair, the target marks and the list the Suit Lab shows. The plate by plate assembly, Shock Core and Thunder Fists' shapes are in `js/suit.js`; the Suit Lab screen is in `js/main.js`.

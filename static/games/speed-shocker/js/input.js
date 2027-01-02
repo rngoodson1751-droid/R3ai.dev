@@ -1,10 +1,10 @@
 // Keyboard, mouse, touch and Xbox controller, folded into one small state object.
 import { split } from './split.js';
 import { phonePad } from './phone.js';
-export const input = { mx: 0, my: 0, lx: 0, ly: 0, up: 0, down: 0, boost: 0, blast: 0, guide: 0, smash: 0, view: 0, mask: 0, pause: 0, back: 0, shake: true, sens: 1, flip: false, slow: 1, turn: 0, aimX: 0, aimY: 0, raw: null, pads: 0, pad: false, touch: matchMedia('(pointer:coarse)').matches, menu: null };
+export const input = { mx: 0, my: 0, lx: 0, ly: 0, up: 0, down: 0, boost: 0, blast: 0, guide: 0, smash: 0, view: 0, mask: 0, love: 0, pause: 0, back: 0, shake: true, sens: 1, flip: false, slow: 1, turn: 0, aimX: 0, aimY: 0, raw: null, pads: 0, pad: false, touch: matchMedia('(pointer:coarse)').matches, menu: null };
 const K = new Set(), T = { mx: 0, my: 0, rx: 0, ry: 0, boost: 0, blast: 0, guide: 0 }; let dx = 0, dy = 0, prev = [], wasRemote, sprint = false, wasBoost = 0, boostAt = 0;
-const EDGE = ['scan', 'seek', 'shield', 'fists', 'roll'];
-const MAP = { scan: ['Digit1', 'Numpad1'], seek: ['Digit2', 'Numpad2'], shield: ['Digit3', 'Numpad3'], fists: ['Digit4', 'Numpad4'], roll: ['KeyQ'], smash: ['KeyF', 'Enter', 'KeyJ'], view: ['KeyV'], mask: ['KeyM'], pause: ['Escape', 'KeyP'] };
+const EDGE = ['scan', 'seek', 'shield', 'fists', 'roll', 'love'];
+const MAP = { love: ['KeyL', 'KeyX'], scan: ['Digit1', 'Numpad1'], seek: ['Digit2', 'Numpad2'], shield: ['Digit3', 'Numpad3'], fists: ['Digit4', 'Numpad4'], roll: ['KeyQ'], smash: ['KeyF', 'Enter', 'KeyJ'], view: ['KeyV'], mask: ['KeyM'], pause: ['Escape', 'KeyP'] };
 export function initInput(canvas, onMode) {
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter') && input.menu) return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && !input.menu) e.preventDefault(); if (!e.repeat) for (const k in MAP) if (MAP[k].includes(e.code)) input[k] = 1; K.add(e.code); mode(false, false); });
   addEventListener('keyup', e => K.delete(e.code)); addEventListener('blur', () => { K.clear(); Object.keys(T).forEach(k => T[k] = 0); });
@@ -51,7 +51,7 @@ function pickPad(now) {        // several controllers can be paired at once: lis
   let best = null, bt = -1; for (const g of all) { const id = g.remote ? 'phone' : g.index, a = centre(g, now), use = g.buttons.some(b => b.pressed || b.value > .3) || Math.hypot(a[0], a[1]) > .3 || Math.hypot(a[2], a[3]) > .3; if (use) seen.set(id, now); const t = (seen.get(id) || 0) + (id === chosen ? 250 : 0); if (t > bt) { bt = t; best = [g, a, id]; } }
   if (!best) { chosen = null; return null; } if (best[2] !== chosen) { chosen = best[2]; prev = []; } return best;
 }
-const latch = []; let P = null, dir = [0, 0], dirT = 0, lastS = 0, ticker = 0;
+const latch = []; let loveT = 0, P = null, dir = [0, 0], dirT = 0, lastS = 0, ticker = 0;
 const val = (p, i) => p.buttons[i] ? (p.buttons[i].value || +p.buttons[i].pressed) : 0;
 // Buttons are read about a hundred times a second, not once a picture, so a quick tap counts even when the picture is slow.
 function sample() {
@@ -69,7 +69,8 @@ export function poll(dt) {
   if (T.mx || T.my) { const l = round(T.mx, T.my, .1); input.mx += straight(l[0], l[1], .28) - T.mx; input.my += l[1] - T.my; } let R_ = round(T.rx, T.ry, .08);
   input.lift = T.ry && Math.hypot(T.mx, T.my) < .15 && Math.abs(R_[1]) > .25 ? -R_[1] : 0;      // touch has no up and down buttons, so there the right stick also rises and sinks
   if (p) { const B = i => val(p, i), hit = i => { const h = latch[i]; latch[i] = 0; return h; }; const l = round(ax[0], ax[1], .12), q = round(ax[2], ax[3], .1); if (p.buttons.some(b => b.pressed) || Math.hypot(ax[0], ax[1]) > .35 || Math.hypot(ax[2], ax[3]) > .35) input.setMode(false, true); input.raw = { a: ax, b: p.buttons.map((b, i) => B(i)), id: p.remote ? 'Phone controller' : p.id }; trig = [B(6) > (trig[0] ? .15 : .3) ? 1 : 0, B(7) > (trig[1] ? .12 : .25) ? 1 : 0];
-    input.mx += straight(l[0], l[1], .28); input.my -= l[1]; if (Math.hypot(...q) > Math.hypot(...R_)) R_ = q; input.up ||= B(0) > .5; input.down ||= B(1) > .5; if (!input.menu) { if (hit(12)) input.scan = 1; if (hit(14)) input.seek = 1; if (hit(13)) input.shield = 1; if (hit(15)) input.fists = 1; if (hit(4)) input.roll = 1; } input.blast ||= trig[1];      // right trigger fires, left trigger or a stick click boosts
+    input.mx += straight(l[0], l[1], .28); input.my -= l[1]; if (Math.hypot(...q) > Math.hypot(...R_)) R_ = q; input.up ||= B(0) > .5; input.down ||= B(1) > .5; if (!input.menu) { if (hit(12)) input.scan = 1; if (hit(14)) input.seek = 1; if (hit(13)) input.shield = 1; if (hit(15)) input.fists = 1; if (hit(4)) input.roll = 1; if (B(11) > .5) { const now = performance.now(); loveT ||= now; if (now - loveT > (p.remote ? -1 : 220) && loveT > 0) { input.love = 1; loveT = -1; } } else loveT = 0; }      // the right stick, pressed in and held a moment, so a hard push while steering does not set it off
+    input.blast ||= trig[1];      // right trigger fires, left trigger or a stick click boosts
     if (hit(10)) sprint = true; if (p.remote ? !B(10) : Math.hypot(...l) < .4) sprint = false; input.boost ||= trig[0] || sprint; input.guide ||= B(3) > .5; if (hit(2) | hit(5)) input.smash = 1; if (B(8) > .5) { viewT ||= performance.now(); if (performance.now() - viewT > 450 && !back) { back = true; input.mask = 1; } } else { if (viewT > 0 && !back) input.view = 1; viewT = 0; back = false; }      // tap View for the helmet view, hold it to open the mask
     if (hit(9)) input.pause = 1;
     latch.length = 0; } else input.raw = null;

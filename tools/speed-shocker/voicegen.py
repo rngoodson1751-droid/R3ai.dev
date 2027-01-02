@@ -22,6 +22,7 @@ for m in re.finditer(r"who: '(\w+)'",src['missions']):
 q=open(f'{game}/js/quests.js').read()      # K('...') is C.L.A.R.U.S., D('...') Dee, N('...') Sigrun
 for k,w in(('D','dee'),('N','sigrun')): lines[w]=[t for t in re.findall(r"\b"+k+r"\('((?:[^'\\\n]|\\.)*)'\)",q)]
 src['quests']='\n'.join("'"+t+"'" for t in re.findall(r"\bK\('((?:[^'\\\n]|\\.)*)'\)",q))
+src['sass']=open(f'{game}/js/sass.js').read().split('export function')[0].split('const SASS')[1]; src['team']='\n'.join("'"+t+"'" for t in re.findall(r"hi: '([^']*)'",open(f'{game}/js/team.js').read()))
 npc={t for w in lines for t in lines[w]}
 spoken=lambda t:' ' in t and re.search(r'[.!?]$',t) and not re.search(r'[<>{}=;/]|=>',t) and t not in npc
 SKIP=re.compile(r'^(Waking up|Hold (Blast|LT|the mouse button to blast)|Tap |Press |Mega Shock|Smiling photon|Shields held|Boulder smashed|Windmill turning|None yet|This browser|Bounced it|Thunder Fists|Smashed it|Team combo|Titan Mode!|That suit did not|The suit could not|Trinity Beam|Father and Son|Your teammate is|Play on your own)')
